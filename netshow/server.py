@@ -8,61 +8,7 @@ from netshow.player import Player, HERE
 from netshow.sender import Sender, NullSender
 import shows
 
-PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Light show</title><style>
-body{margin:0;font:17px system-ui;background:#0c1a14;color:#f3f1ea;padding:16px}
-h1{font-size:26px;margin:0 0 12px}h2{font-size:20px;margin:18px 0 6px}button{font:inherit;width:100%;min-height:64px;margin:6px 0;border:0;border-radius:14px;background:#13261d;color:inherit}
-.go{background:#e5262f;font-weight:700}.row{display:flex;gap:8px}.row button{min-height:52px}#st{color:#ffb21a;margin:10px 0;min-height:44px}
-</style></head><body><h1>Light show</h1>
-<h2>Full show</h2>
-<p>Order (matches your Apple Music playlist): <span id=ord></span></p>
-<div id=ordedit></div>
-<audio id=intro src="/intro.m4a" preload="auto"></audio>
-<button class=go onclick="full()">Play full show (intro, then countdown)</button>
-<button id=annc class=go style="display:none;background:#1e8a3a" onclick="announcer()">&#9654; Start announcer: tap when you SEE the opening on the net</button>
-<button onclick="api('full')">Full show without the intro</button>
-<p>Tap Play full show, watch the net, and when the opening appears tap the green Start announcer button.
-Stay on this page while the announcer plays. Then switch to Apple Music with the first song paused at 0:00.
-Countdown red, blue, yellow, green, then <b>blank: press play</b>. After each song the net goes <b>white</b>, then
-<b>blank: press play on the next song</b>.</p>
-<h2>One song</h2>
-<p>In Apple Music, have the song paused at 0:00 (the very start). Tap a show, then switch to Apple Music. The net goes <b>red, blue, yellow, green</b>, then <b>blank</b>: press play when it goes blank. It then goes dark until the first note, when the show starts.</p>
-SHOWBUTTONS
-<button onclick="stopAll()">Stop</button>
-<div id=st></div>
-<p>Lights ahead of the music? tap +. Behind? tap &minus;.</p>
-<div class=row><button onclick="api('nudge?d=-0.25')">&minus;0.25 s</button><button onclick="api('nudge?d=-0.1')">&minus;0.1</button>
-<button onclick="api('nudge?d=0.1')">+0.1</button><button onclick="api('nudge?d=0.25')">+0.25 s</button></div>
-<button onclick="api('save')">Keep this timing for next time</button>
-<h2>Maintenance</h2>
-<button onclick="upd()">Update from GitHub and restart</button>
-<pre id=updout style="white-space:pre-wrap;font-size:13px;color:#cfd8d2"></pre>
-<script>
-async function full(){ // step 1: put the opening scene on the net, then wait for Michael to see it
- await api('full_intro'); annc.style.display='block'; annc.scrollIntoView({block:'center'});
-}
-async function announcer(){ // step 2 (a tap, so the iPhone allows audio): start the announcer and tell the mini PC
- annc.style.display='none';
- try{intro.currentTime=0;await intro.play();}catch(e){st.textContent='Intro audio did not play ('+e.name+')';}
- api('intro_started');
-}
-async function upd(){
- if(!confirm('Stop any show, pull the latest version and restart the light show server?'))return;
- updout.textContent='Updating…';
- try{const r=await (await fetch('/api/update',{method:'POST'})).json();updout.textContent=r.output+'\n\nRestarting… the page reloads in 8 s.';}
- catch(e){updout.textContent='Update request failed: '+e;return;}
- setTimeout(()=>location.reload(),8000);
-}
-function stopAll(){intro.pause();intro.currentTime=0;annc.style.display='none';api('stop');}
-const TITLES=TITLEMAP;
-async function loadOrder(){const o=await (await fetch('/api/order')).json();ord.textContent=o.map((k,i)=>`${i+1}. ${TITLES[k]}`).join('  ');
- ordedit.innerHTML=o.map((k,i)=>i?`<button style="min-height:40px" onclick="up(${i})">Move up: ${TITLES[k]}</button>`:'').join('');window._o=o;}
-async function up(i){const o=window._o.slice();[o[i-1],o[i]]=[o[i],o[i-1]];await fetch('/api/order?keys='+o.join(','),{method:'POST'});loadOrder();}
-loadOrder();
-async function api(p){try{const r=await fetch('/api/'+p,{method:'POST'});show(await r.json())}catch(e){st.textContent='No connection to the mini PC'}}
-function show(s){st.textContent=(s.running?`${s.running} · ${s.t}s · ${s.scene} · nudge ${s.nudge}`:'Idle')+(s.missing&&s.missing.length?` · not uploaded: ${s.missing.join(', ')}`:'')}
-setInterval(async()=>{try{show(await (await fetch('/api/status')).json())}catch(e){}},1000)
-</script></body></html>"""
+PAGE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page.html")
 
 
 def main():
@@ -78,9 +24,23 @@ def main():
         player = ScenePlayer(); print("Mode: DIY scenes via Govee cloud (plan B)")
     else:
         player = Player(NullSender() if a.dry_run else Sender(layout), layout); print("Mode: live LAN stream")
-    buttons = "".join(f'<button class=go onclick="api(\'start?show={k}\')">{v["title"]}</button>' for k, v in shows.SHOWS.items())
     titles = json.dumps({k: v["title"] for k, v in shows.SHOWS.items()})
-    page = PAGE.replace("SHOWBUTTONS", buttons).replace("TITLEMAP", titles).encode()
+    page = open(PAGE_FILE, encoding="utf-8").read().replace("TITLEMAP", titles).encode()
+    import subprocess, threading, time
+    try:
+        version = subprocess.run(["git", "log", "-1", "--format=%h %cd", "--date=format:%b %d %H:%M"], cwd=HERE,
+                                 capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:
+        version = "?"
+    print(f"Version {version}", flush=True)
+    if hasattr(player, "start_full"):                # fetch the Govee scene list now, so the first tap is quick
+        def prewarm():
+            try:
+                from netshow import cloud
+                n = len(cloud.diy_scenes(refresh=True)); print(f"Govee: {n} DIY scenes listed", flush=True)
+            except Exception as e:
+                print("Govee scene list failed:", e, flush=True)
+        threading.Thread(target=prewarm, daemon=True).start()
     intro_path = os.path.join(HERE, "data", "intro.m4a")
 
     class H(BaseHTTPRequestHandler):
@@ -127,7 +87,8 @@ def main():
 
         def do_GET(self):
             if self.path.startswith("/api/status"):
-                return self._json(player.status())
+                st = dict(player.status()); st["version"] = version
+                return self._json(st)
             if self.path.startswith("/api/order"):
                 from netshow.scene_player import fullshow_cfg
                 return self._json(fullshow_cfg()["order"])
@@ -138,6 +99,7 @@ def main():
         def do_POST(self):
             from urllib.parse import urlparse, parse_qs
             u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            print(time.strftime("%H:%M:%S"), "phone:", u.path.replace("/api/", ""), u.query, flush=True)
             if u.path == "/api/start" and q.get("show") in shows.SHOWS:
                 player.start(q["show"])
             elif u.path == "/api/stop":

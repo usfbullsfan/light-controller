@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Front Yard Light Show</title>
+<style>
+  :root { --bg:#0b1511; --card:#13221b; --line:#233a2f; --text:#f2efe6; --dim:#9fb2a8; --red:#e0262f; --green:#1f9a45; --gold:#ffb21a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.4 -apple-system, system-ui, sans-serif;
+         padding:14px 14px 110px; }
+  h1 { font-size:22px; margin:2px 0 12px; letter-spacing:.2px; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin:0 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin:0 0 14px; }
+  button { font:inherit; color:inherit; width:100%; border:0; border-radius:12px; background:#1c3127; padding:14px;
+           margin:5px 0; min-height:52px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button:active { transform:scale(.98); }
+  button:disabled { opacity:.45; }
+  .big { min-height:64px; font-weight:700; font-size:19px; }
+  .red { background:var(--red); } .green { background:var(--green); }
+  .row { display:flex; gap:8px; } .row button { flex:1; }
+  .small { min-height:40px; padding:8px; font-size:15px; }
+  #status { position:sticky; top:0; z-index:5; background:#0f1d17; border:1px solid var(--line); border-radius:16px;
+            padding:12px 14px; margin-bottom:14px; }
+  #state { font-weight:700; font-size:18px; }
+  #detail { color:var(--dim); font-size:15px; min-height:20px; }
+  #msg { color:var(--gold); font-size:15px; min-height:20px; }
+  .hint { color:var(--dim); font-size:15px; margin:6px 0 0; }
+  ol { margin:0 0 6px; padding-left:22px; } li { margin:6px 0; }
+  li .mv { display:inline-block; width:auto; min-height:32px; padding:4px 10px; margin:0 0 0 8px; font-size:14px; }
+  #stopbar { position:fixed; left:0; right:0; bottom:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+             background:linear-gradient(transparent, var(--bg) 30%); }
+  #stopbar button { background:#3a1214; border:1px solid #6b1d22; min-height:58px; font-weight:700; }
+  pre { white-space:pre-wrap; font-size:13px; color:var(--dim); margin:8px 0 0; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<h1>🎄 Front Yard Light Show</h1>
+
+<div id="status">
+  <div id="state">Connecting…</div>
+  <div id="detail"></div>
+  <div id="msg"></div>
+</div>
+
+<div class="card">
+  <h2>Full show</h2>
+  <ol id="order"></ol>
+  <audio id="intro" src="/intro.m4a" preload="auto"></audio>
+  <button class="big red" id="btnFull" onclick="fullShow()">▶ Play full show</button>
+  <button class="big green hide" id="btnAnnc" onclick="startAnnouncer()">▶ Start announcer<br><span style="font-weight:400;font-size:15px">tap when you SEE the opening on the net</span></button>
+  <button class="small" onclick="act('full', 'Full show (no intro): starting the countdown…')">Full show without the intro</button>
+  <p class="hint">1) Play full show → the opening appears on the net → 2) tap Start announcer. Stay on this page while it plays.
+  Then in Apple Music: first song paused at 0:00. Countdown <b>red · blue · yellow · green</b> → <b>blank = press play</b>.
+  After each song: <b>white</b> → <b>blank = press play</b> on the next song.</p>
+</div>
+
+<div class="card">
+  <h2>One song</h2>
+  <div id="songs"></div>
+  <p class="hint">Song paused at 0:00 in Apple Music. Countdown <b>red · blue · yellow · green</b> → <b>blank = press play</b>.</p>
+</div>
+
+<div class="card">
+  <h2>Timing</h2>
+  <p class="hint" style="margin-top:0">Lights ahead of the music? <b>+</b>. Behind? <b>−</b>.</p>
+  <div class="row">
+    <button onclick="act('nudge?d=-0.25')">−0.25</button><button onclick="act('nudge?d=-0.1')">−0.1</button>
+    <button onclick="act('nudge?d=0.1')">+0.1</button><button onclick="act('nudge?d=0.25')">+0.25</button>
+  </div>
+  <button class="small" onclick="act('save', 'Saved this timing for the song.')">Keep this timing for next time (one song)</button>
+</div>
+
+<div class="card">
+  <h2>Maintenance</h2>
+  <button class="small" onclick="update()">Update from GitHub and restart</button>
+  <pre id="updout"></pre>
+  <div class="hint" id="ver"></div>
+</div>
+
+<div id="stopbar"><button onclick="stopAll()">■ Stop</button></div>
+
+<script>
+const TITLES = TITLEMAP;
+const $ = (id) => document.getElementById(id);
+let busy = false;
+
+function say(text) { $('msg').textContent = text || ''; }
+
+async function call(path) {
+  const r = await fetch('/api/' + path, { method: 'POST' });
+  if (!r.ok) throw new Error('server said ' + r.status);
+  return r.json();
+}
+
+async function act(path, waiting) {
+  if (busy) return;
+  busy = true; say(waiting || 'Sending…');
+  document.querySelectorAll('button').forEach(b => { if (b.closest('#stopbar') === null) b.disabled = true; });
+  try { show(await call(path)); if (!waiting) say(''); }
+  catch (e) { say('Could not reach the mini PC: ' + e.message); }
+  finally { busy = false; document.querySelectorAll('button').forEach(b => b.disabled = false); }
+}
+
+async function fullShow() {
+  $('btnAnnc').classList.add('hide');
+  await act('full_intro', 'Putting the opening on the net… watch for it, then tap Start announcer.');
+  $('btnAnnc').classList.remove('hide');
+  $('btnAnnc').scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+async function startAnnouncer() {
+  $('btnAnnc').classList.add('hide');
+  try { $('intro').currentTime = 0; await $('intro').play(); say('Announcer playing. Countdown starts when it ends.'); }
+  catch (e) { say('The announcer audio did not play (' + e.name + '). The show continues.'); }
+  try { show(await call('intro_started')); } catch (e) { say('Could not reach the mini PC: ' + e.message); }
+}
+
+async function stopAll() {
+  $('intro').pause(); $('intro').currentTime = 0; $('btnAnnc').classList.add('hide');
+  try { show(await call('stop')); say('Stopped.'); } catch (e) { say('Could not reach the mini PC: ' + e.message); }
+}
+
+async function update() {
+  if (!confirm('Stop any show, pull the latest version from GitHub and restart the server?')) return;
+  $('updout').textContent = 'Updating…';
+  try {
+    const r = await call('update');
+    $('updout').textContent = r.output + '\n\nRestarting… this page reloads in 8 s.';
+    setTimeout(() => location.reload(), 8000);
+  } catch (e) { $('updout').textContent = 'Update failed: ' + e.message; }
+}
+
+function show(s) {
+  if (!s) return;
+  if (!s.running) { $('state').textContent = 'Idle'; $('detail').textContent = ''; }
+  else if (s.running === 'intro') {
+    $('state').textContent = 'Opening';
+    $('detail').textContent = s.t === null ? 'Waiting for Start announcer' : `Announcer ${s.t}s`;
+  } else {
+    $('state').textContent = s.running;
+    $('detail').textContent = `song time ${s.t}s · scene ${s.scene}` + (s.nudge ? ` · nudge ${s.nudge > 0 ? '+' : ''}${s.nudge}s` : '');
+  }
+  if (s.missing && s.missing.length) say('Not uploaded to Govee: ' + s.missing.join(', '));
+  if (s.version) $('ver').textContent = 'Version ' + s.version;
+}
+
+async function poll() {
+  try { show(await (await fetch('/api/status')).json()); }
+  catch (e) { $('state').textContent = 'No connection to the mini PC'; $('detail').textContent = ''; }
+}
+
+async function loadOrder() {
+  try {
+    const o = await (await fetch('/api/order')).json();
+    $('order').innerHTML = o.map((k, i) =>
+      `<li>${TITLES[k]}${i ? `<button class="mv" onclick="moveUp(${i})">↑</button>` : ''}</li>`).join('');
+    window._order = o;
+  } catch (e) { $('order').textContent = 'Could not load the song order.'; }
+}
+
+async function moveUp(i) {
+  const o = window._order.slice(); [o[i - 1], o[i]] = [o[i], o[i - 1]];
+  await call('order?keys=' + o.join(',')); loadOrder();
+}
+
+$('songs').innerHTML = Object.entries(TITLES).map(([k, t]) =>
+  `<button class="red" onclick="act('start?show=${k}', 'Starting ${t.replace(/'/g, '')}: countdown in a moment…')">${t}</button>`).join('');
+loadOrder(); poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

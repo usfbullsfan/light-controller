@@ -224,13 +224,17 @@ class ScenePlayer:
             self.g.wake(); self.g.keepalive(); self._lan(self.g.on, True); self._lan(self.g.brightness, 100)
         threading.Thread(target=prep, daemon=True).start()
         if v is not None:
+            print("opening: sending I1 to the net", flush=True)
             self._send("I1", v)
+        else:
+            print("opening: I1 is not uploaded to Govee", flush=True)
 
     def intro_audio_started(self):
         """Opening, step 2: the announcer just started on the phone; run the countdown when it ends."""
         if self.running != "intro":
             return
         cfg = fullshow_cfg()
+        print(f"opening: announcer started; countdown in {float(cfg.get('intro_s', 25.25)):.0f} s", flush=True)
         self.t_intro = time.monotonic(); ev = self.stop_ev
         def go():
             end = self.t_intro + float(cfg.get("intro_s", 25.25))
