@@ -433,3 +433,37 @@ def sc_takeout(t):
         for i in range(2):
             put(f, x + ((i + t + k) % 2), 1 - i - hop, WHITE)
     return f
+
+
+
+def curtain(f, k):
+    """Theatre curtains closing from both sides (k = 0..7, closed at 7), gold valance and fringe, a spotlight on
+    the stage until they meet: 'wait for our ending'."""
+    open_w = round(19 * (1 - k / 7))                    # half-width of the opening
+    if open_w > 3:
+        for y in range(3, 11):
+            for x in range(W):
+                if math.hypot((x - 19.5) / 1.6, (y - 8) / 1.0) < 3.2:
+                    f[y][x] = WHITE                      # spotlight pool
+    for x in range(W):
+        if x < 20 - open_w or x >= 20 + open_w:
+            for y in range(1, 11):
+                f[y][x] = GOLD if (x % 4 == 1) else RED   # folds
+            f[11][x] = GOLD                               # fringe
+    for x in range(W):                                    # valance with scallops
+        f[0][x] = GOLD
+        if x % 5 in (1, 2, 3):
+            f[1][x] = RED
+
+
+def falala_curtain(i):
+    f = blank()
+    if i < 9:
+        from parade import narrow_word
+        narrow_word(f, "FA LA LA", 2, swap=i % 2)
+    else:
+        curtain(f, i - 9)
+    return f
+
+
+FALALA_CURTAIN_SECS = [0.4] * 9 + [0.8] * 7 + [2.3]     # 2:08.25 fa la la -> 2:11.85 curtain closes -> menorah
