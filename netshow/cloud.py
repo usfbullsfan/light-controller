@@ -27,32 +27,19 @@ def api_key():
     return k
 
 
-HOST, PREFIX = "openapi.api.govee.com", "/router/api/v1"
-_conn = None
-_lock = threading.Lock()
-
-
-def _call(method, path, body=None):
-    """One persistent HTTPS connection (keep-alive), so each switch skips DNS + TLS setup."""
-    global _conn
+def _call(method, path, body=None, timeout=6):
+    """One fresh HTTPS request per call (no shared connection, no lock): calls run in parallel and a slow one can't
+    hold up the next. (A shared keep-alive connection queued every switch behind the last: 30-60 s delays.)"""
     data = json.dumps(body).encode() if body is not None else None
-    hdr = {"Govee-API-Key": api_key(), "Content-Type": "application/json", "Connection": "keep-alive"}
-    with _lock:
-        for attempt in (1, 2):
-            try:
-                if _conn is None:
-                    _conn = http.client.HTTPSConnection(HOST, timeout=10)
-                _conn.request(method, PREFIX + path, body=data, headers=hdr)
-                r = _conn.getresponse()
+    for attempt in (1, 2):
+        try:
+            req = urllib.request.Request(BASE + path, method=method, data=data,
+                                         headers={"Govee-API-Key": api_key(), "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read())
-            except (http.client.HTTPException, OSError, ValueError):
-                try:
-                    _conn.close()
-                except Exception:
-                    pass
-                _conn = None
-                if attempt == 2:
-                    raise
+        except (OSError, ValueError):
+            if attempt == 2:
+                raise
 
 
 def warm():

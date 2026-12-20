@@ -12,7 +12,7 @@ from netshow.govee_lan import Govee
 from netshow import cloud
 import shows
 
-LEAD = 0.35  # default; override with data/cloud_lead (seconds), set from measured latency
+LEAD = 1.0   # s: switches are sent this early (cloud round trip ~1-2 s from the mini PC); data/cloud_lead overrides
 
 
 def lead():
@@ -217,7 +217,7 @@ class ScenePlayer:
         Michael watches the net and taps "Start announcer" when he sees it (step 2, intro_audio_started)."""
         self.stop()
         self.full = False; self.running = "intro"; self.current = None; self.t_intro = None
-        self.stop_ev.clear()
+        self.stop_ev = threading.Event()
         v = cloud.value_by_name("I1")
         self.missing = [] if v is not None else ["I1"]
         def prep():                                   # LAN prep for the countdown, in the background
@@ -231,11 +231,11 @@ class ScenePlayer:
         if self.running != "intro":
             return
         cfg = fullshow_cfg()
-        self.t_intro = time.monotonic()
+        self.t_intro = time.monotonic(); ev = self.stop_ev
         def go():
             end = self.t_intro + float(cfg.get("intro_s", 25.25))
             while time.monotonic() < end:
-                if self.stop_ev.is_set() or self.running != "intro":
+                if ev.is_set() or self.running != "intro":
                     return
                 time.sleep(0.05)
             self.start_full()
@@ -244,11 +244,13 @@ class ScenePlayer:
     def _go(self, sched):
         self.count = countdown_colors()
         self.t0 = time.monotonic() + len(self.count)
-        self.stop_ev.clear()
-        threading.Thread(target=self._run, args=(sched,), daemon=True).start()
+        self.stop_ev.set()                         # whatever was running stops (even if it started a moment ago)
+        self.stop_ev = threading.Event()          # a fresh event per run: stopping one run never leaves another going
+        threading.Thread(target=self._run, args=(sched, self.stop_ev), daemon=True).start()
 
-    def _at(self, t):
-        while not self.stop_ev.is_set():
+    def _at(self, t, ev=None):
+        ev = ev or self.stop_ev
+        while not ev.is_set():
             d = self.t0 + t - time.monotonic()
             if d <= 0:
                 return True
@@ -270,22 +272,22 @@ class ScenePlayer:
         """UDP can drop (esp. cross-VLAN): send every countdown command twice."""
         fn(*a); time.sleep(0.05); fn(*a)
 
-    def _run(self, vals):
+    def _run(self, vals, ev=None):
+        ev = ev or self.stop_ev
         g = self.g
-        threading.Thread(target=cloud.warm, daemon=True).start()  # open the HTTPS connection during the countdown
         g.wake(); g.keepalive()
         self._lan(g.on, True); self._lan(g.brightness, 100)
         LEAD_S = lead(); n = len(self.count)
         print(f"countdown {n} s on {g.ip}", flush=True)
         for k, col in enumerate(self.count):
-            if not self._at(-n + k):
+            if not self._at(-n + k, ev):
                 break
             self._lan(g.color, *col)
-        if self._at(0):
+        if self._at(0, ev):
             self._lan(g.color, 0, 0, 0)      # BLANK = press play now (t = 0); scenes start with the music
         for at, key, start, off, code, v in vals:
             lan = isinstance(v, tuple)
-            if not self._at(at + self.nudge_s - (0 if lan else LEAD_S)):
+            if not self._at(at + self.nudge_s - (0 if lan else LEAD_S), ev):
                 break
             if lan:                          # between songs: white = song over, blank = press play on the next
                 self._lan(g.color, *v)
@@ -296,11 +298,13 @@ class ScenePlayer:
             if v is not None:
                 self._send(code, v)
         if vals:
-            self._at(vals[-1][0] + 20)
-        g.stop_keepalive(); self.running = None
+            self._at(vals[-1][0] + 20, ev)
+        g.stop_keepalive()
+        if ev is self.stop_ev:
+            self.running = None
 
     def stop(self):
-        self.stop_ev.set(); time.sleep(0.1)
+        self.stop_ev.set(); self.running = None; time.sleep(0.1)
 
 
 if __name__ == "__main__":
