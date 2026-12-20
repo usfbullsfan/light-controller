@@ -8,6 +8,8 @@ python3 -m netshow.probe                 # once: tests the net, writes data/layo
 python3 -m netshow.server                # phone remote on http://<this-pc>:8765
 ```
 
+Update to the latest version any time with `./update` (pulls from GitHub, refreshes packages).
+
 On the phone (over Teleport): cue the song in Apple Music, pause, tap a show, press play on the green ▶ after the 5-4-3-2-1 countdown.
 Use the ± buttons if the lights run ahead of or behind the music, then "Keep this timing".
 
