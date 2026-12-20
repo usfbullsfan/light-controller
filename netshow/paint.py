@@ -17,10 +17,17 @@ def main():
     ap.add_argument("--ip"); ap.add_argument("--n", type=int, default=40)
     ap.add_argument("--pattern", default="rainbow", choices=["rainbow", "solid", "walk", "split", "thirds"])
     ap.add_argument("--color", default="255,0,0"); ap.add_argument("--secs", type=float, default=8)
+    ap.add_argument("--fps", type=float, default=4, help="frames per second (default 4)")
+    ap.add_argument("--init", action="store_true", help="also send power-on + 100%% brightness first")
+    ap.add_argument("--keep", action="store_true", help="do not send stream-off at the end")
     ap.add_argument("--size16", action="store_true"); ap.add_argument("--hdr", type=int, help="experimental 2nd header byte, e.g. 1"); ap.add_argument("--gradient", action="store_true")
     a = ap.parse_args()
     ip = resolve_ip(a.ip); print("net:", ip)
-    g = Govee(ip); g.on(True); g.brightness(100); g.stream(True); time.sleep(0.2)
+    g = Govee(ip)
+    if a.init:
+        g.on(True); time.sleep(0.3); g.brightness(100); time.sleep(0.3)
+    g.stream(True); time.sleep(0.3)
+    sent = 0
     n = a.n; kw = dict(size16=a.size16, gradient=a.gradient, hdr=a.hdr)
     if n > 240:
         raise SystemExit("Keep --n at 240 or less: 255 hung the net's LAN control last time.")
@@ -37,9 +44,11 @@ def main():
         else:  # walk
             i = k % n; cols = [(0, 0, 0)] * n; cols[i] = (255, 255, 255)
             print(f"\rslot {i:3d}", end="", flush=True)
-        g.frame(cols, **kw); k += 1
-        time.sleep(0.25 if a.pattern == "walk" else 0.1)
-    g.stream(False); print("\ndone")
+        g.frame(cols, **kw); k += 1; sent += 1
+        time.sleep(1.0 / a.fps)
+    if not a.keep:
+        g.stream(False); time.sleep(1.0)
+    print(f"\ndone: {sent} frames at {a.fps} fps, {len(cols) * 3 + 7} bytes each")
 
 
 if __name__ == "__main__":
