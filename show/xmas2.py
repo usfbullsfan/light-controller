@@ -23,11 +23,11 @@ RUDOLPH = [
     "  NNNNNNNNNN  ",
     "  NWWNNNNWWN  ",
     "   NNNNNNNN   ",
-    "    NNNNNN    ",
-    "    NNNNNN    ",
+    "    NNXXNN    ",
     "    NXXXXN    ",
-    "     XXXX     ",
-    "      NN      ",
+    "    NXXXXN    ",
+    "    NNXXNN    ",
+    "     NNNN     ",
 ]
 SNOWMAN = [
     "  RRRRR  ",
@@ -79,22 +79,39 @@ HO = ["XX  XX  XXXX ", "XX  XX XXXXXX", "XX  XX XX  XX", "XXXXXX XX  XX", "XXXXX
 HO_SEQ = ['L', 'R', 'L', None, None, 'R', 'L', 'R', None, None]
 
 
+HO_LETTERS = ((0, 6, RED), (7, 13, GREEN))  # (first col, end col, colour) within HO: H red, O green
+
+
+def ho_word(f, x0, y0):
+    """'HO' with H red, O green and a 1-px white outline around the outside of each letter.
+    Outline uses 4-neighbours and skips each letter's own box, so the H gaps and O hole stay dark."""
+    lit = {(x, y) for y, r in enumerate(HO) for x, ch in enumerate(r) if ch != ' '}
+    inside = lambda x, y: 0 <= y < len(HO) and any(a <= x < b for a, b, _ in HO_LETTERS)
+    for x in range(-1, len(HO[0]) + 1):
+        for y in range(-1, len(HO) + 1):
+            if (x, y) in lit or inside(x, y):
+                continue
+            if any((x + dx, y + dy) in lit for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                put(f, x0 + x, y0 + y, WHITE)
+    for x, y in lit:
+        put(f, x0 + x, y0 + y, next(c for a, b, c in HO_LETTERS if a <= x < b))
+
+
 def sc_santa_ho(t):
     f = blank()
     side = HO_SEQ[t]
-    santa(f, 13, mouth=side is not None, wink=t in (3, 8))
+    # Santa leans away from the side he shouts on, leaving a 2-px dark gap so the white outline doesn't merge with his beard
+    santa(f, {'L': 16, 'R': 9, None: 13}[side], mouth=side is not None, wink=t in (3, 8))
     if side:
-        c = [RED, GREEN, GOLD, WHITE][t % 4]
-        spr(f, HO, 0 if side == 'L' else 27, 2, X=c)
+        ho_word(f, 1 if side == 'L' else 26, 2)
     return f
 
 
 def sc_rudolph(t):
     f = blank()
-    spr(f, RUDOLPH, 13, 0, X=RED if t % 2 == 0 else K)
-    if t % 2 == 0:
-        burst(f, 20, 9.5, 3, RED, n=8, sx=1.5, sy=0.6)
-    snow(f, t, n=6, seed=12)
+    # round red nose in the middle of the muzzle; blinks on/off (off = brown, so the face stays whole)
+    snow(f, t, n=6, seed=12)  # behind Rudolph, so flakes never sit on his face
+    spr(f, RUDOLPH, 13, 0, X=RED if t % 2 == 0 else 'N')
     return f
 
 
