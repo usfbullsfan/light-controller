@@ -19,8 +19,10 @@ h1{font-size:26px;margin:0 0 12px}h2{font-size:20px;margin:18px 0 6px}button{fon
 <div id=ordedit></div>
 <audio id=intro src="/intro.m4a" preload="auto"></audio>
 <button class=go onclick="full()">Play full show (intro, then countdown)</button>
+<button id=annc class=go style="display:none;background:#1e8a3a" onclick="announcer()">&#9654; Start announcer: tap when you SEE the opening on the net</button>
 <button onclick="api('full')">Full show without the intro</button>
-<p>Stay on this page while the announcer plays. Then switch to Apple Music with the playlist paused at the very start
+<p>Tap Play full show, watch the net, and when the opening appears tap the green Start announcer button.
+Stay on this page while the announcer plays. Then switch to Apple Music with the playlist paused at the very start
 of its first song, and press play when the net turns green. The songs follow on by themselves.</p>
 <h2>One song</h2>
 <p>In Apple Music, have the song paused at 0:00 (the very start). Tap a show, then switch to Apple Music. The net blinks red/white (get ready), then <b>yellow-white-yellow</b> (3-2-1), then turns <b>solid green</b>: press play on the green. It then goes dark until the first note, when the show starts.</p>
@@ -32,15 +34,15 @@ SHOWBUTTONS
 <button onclick="api('nudge?d=0.1')">+0.1</button><button onclick="api('nudge?d=0.25')">+0.25 s</button></div>
 <button onclick="api('save')">Keep this timing for next time</button>
 <script>
-async function full(){
- // unlock the audio inside the tap (iPhone rule), switch the net to the opening scene, then start the announcer
- try{intro.muted=true;await intro.play();intro.pause();intro.currentTime=0;intro.muted=false;}
- catch(e){st.textContent='Intro audio did not play ('+e.name+'): starting without it';return api('full');}
- st.textContent='Starting the opening scene…';
- await api('full_intro');
- intro.currentTime=0;intro.play();
+async function full(){ // step 1: put the opening scene on the net, then wait for Michael to see it
+ await api('full_intro'); annc.style.display='block'; annc.scrollIntoView({block:'center'});
 }
-function stopAll(){intro.pause();intro.currentTime=0;api('stop');}
+async function announcer(){ // step 2 (a tap, so the iPhone allows audio): start the announcer and tell the mini PC
+ annc.style.display='none';
+ try{intro.currentTime=0;await intro.play();}catch(e){st.textContent='Intro audio did not play ('+e.name+')';}
+ api('intro_started');
+}
+function stopAll(){intro.pause();intro.currentTime=0;annc.style.display='none';api('stop');}
 const TITLES=TITLEMAP;
 async function loadOrder(){const o=await (await fetch('/api/order')).json();ord.textContent=o.map((k,i)=>`${i+1}. ${TITLES[k]}`).join('  ');
  ordedit.innerHTML=o.map((k,i)=>i?`<button style="min-height:40px" onclick="up(${i})">Move up: ${TITLES[k]}</button>`:'').join('');window._o=o;}
@@ -117,6 +119,8 @@ def main():
                 player.start_full()
             elif u.path == "/api/full_intro" and hasattr(player, "start_intro"):
                 player.start_intro()
+            elif u.path == "/api/intro_started" and hasattr(player, "intro_audio_started"):
+                player.intro_audio_started()
             elif u.path == "/api/order":
                 from netshow.scene_player import save_order
                 return self._json(save_order(q.get("keys", "").split(","))["order"])

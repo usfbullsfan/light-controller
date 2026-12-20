@@ -102,6 +102,7 @@ def intro_frame(i):
 # 0 music | 2.8 "Ladies and gentlemen" | 4.2 "happy place" | 6.8 "Remy proudly presents" | 8.8 "pageant" |
 # 11.5 "nighttime music" | 14.3 "sparkling lights" | 16.7 "classic and new sounds" | 18.75 FRONT 19.59 YARD
 # 20.35 LIGHT 20.77 SHOW | then the four words cycle with a flashing border until the countdown takes over
-INTRO_SECS = [0.7] * 4 + [0.68] * 2 + [1.31] * 2 + [1.0] * 2 + [0.9] * 3 + [0.93] * 3 + [0.6] * 4 + [0.68] * 3 + \
+# frame 0 is held 0.8 s longer: the time between the opening appearing on the net and tapping Start announcer
+INTRO_SECS = [1.5] + [0.7] * 3 +  [0.68] * 2 + [1.31] * 2 + [1.0] * 2 + [0.9] * 3 + [0.93] * 3 + [0.6] * 4 + [0.68] * 3 + \
              [0.84, 0.76, 0.42, 1.0] + [0.55] * 4 + [2.5]
 INTRO_FRAMES = 32

@@ -102,7 +102,7 @@ class ScenePlayer:
     def __init__(self):
         self.g = Govee(resolve_ip())
         self.running = None; self.t0 = None; self.nudge_s = 0.0; self.off = 0.0
-        self.full = False; self.show_now = None; self.show_start = 0.0; self.t_intro = 0.0
+        self.full = False; self.show_now = None; self.show_start = 0.0; self.t_intro = None
         self.stop_ev = threading.Event(); self.lock = threading.Lock(); self.current = None; self.missing = []
 
     # Offset = seconds from pressing play (green) to the song's first note. Cue times are measured from the first
@@ -126,8 +126,10 @@ class ScenePlayer:
         if not self.running:
             return {"running": None, "missing": self.missing}
         if self.running == "intro":
-            return {"running": "intro", "t": round(time.monotonic() - self.t_intro, 1), "nudge": 0.0,
-                    "scene": "opening", "missing": self.missing}
+            t = round(time.monotonic() - self.t_intro, 1) if self.t_intro else None
+            return {"running": "intro", "t": t, "nudge": 0.0,
+                    "scene": "opening" if t is not None else "opening: waiting for Start announcer",
+                    "missing": self.missing}
         t = time.monotonic() - self.t0 - self.show_start - self.off - self.nudge_s   # music time in the current song
         name = self.show_now if self.full else self.running
         return {"running": (f"full show: {name}" if self.full else name), "t": round(t, 1), "nudge": self.nudge_s,
@@ -195,12 +197,10 @@ class ScenePlayer:
         self._go(sched)
 
     def start_intro(self):
-        """Opening. Called by the phone page BEFORE it starts the announcer audio: switch the net to the opening
-        pageant (DIY scene I1) and return only once Govee has confirmed it, so the page can start the audio right as
-        the scene appears. The full show's countdown follows when the intro ends."""
+        """Opening, step 1 (tap "Play full show"): switch the net to the opening pageant (DIY scene I1) and wait.
+        Michael watches the net and taps "Start announcer" when he sees it (step 2, intro_audio_started)."""
         self.stop()
-        cfg = fullshow_cfg()
-        self.full = False; self.running = "intro"; self.current = None
+        self.full = False; self.running = "intro"; self.current = None; self.t_intro = None
         self.stop_ev.clear()
         v = cloud.value_by_name("I1")
         self.missing = [] if v is not None else ["I1"]
@@ -208,17 +208,18 @@ class ScenePlayer:
             self.g.wake(); self.g.keepalive(); self._lan(self.g.on, True); self._lan(self.g.brightness, 100)
         threading.Thread(target=prep, daemon=True).start()
         if v is not None:
-            t = time.monotonic()
-            try:
-                r = cloud.set_diy(v)
-                print(f"I1: {1000 * (time.monotonic() - t):.0f} ms {r.get('code')}", flush=True)
-            except Exception as e:
-                print("switch failed I1", e, flush=True)
-        self.t_intro = time.monotonic()               # the page starts the audio now
+            self._send("I1", v)
+
+    def intro_audio_started(self):
+        """Opening, step 2: the announcer just started on the phone; run the countdown when it ends."""
+        if self.running != "intro":
+            return
+        cfg = fullshow_cfg()
+        self.t_intro = time.monotonic()
         def go():
             end = self.t_intro + float(cfg.get("intro_s", 25.25))
             while time.monotonic() < end:
-                if self.stop_ev.is_set():
+                if self.stop_ev.is_set() or self.running != "intro":
                     return
                 time.sleep(0.05)
             self.start_full()

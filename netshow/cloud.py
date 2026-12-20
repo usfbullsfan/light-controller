@@ -45,7 +45,7 @@ def _call(method, path, body=None):
                 _conn.request(method, PREFIX + path, body=data, headers=hdr)
                 r = _conn.getresponse()
                 return json.loads(r.read())
-            except (http.client.HTTPException, OSError):
+            except (http.client.HTTPException, OSError, ValueError):
                 try:
                     _conn.close()
                 except Exception:
