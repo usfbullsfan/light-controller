@@ -1,0 +1,89 @@
+"""v3 shows: cues only on real musical events (music time from first note)."""
+import json
+from xmas2 import *
+import nutrocker2 as n2
+
+X = {
+    'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
+    'X02': ('Christmas lights chase', frames(sc_light_string), 1),
+    'X03': ('Santa ho ho ho', frames(sc_santa_ho), 1),
+    'X04': ("Rudolph's nose", frames(sc_rudolph), 1),
+    'X05': ('Snowflakes burst', frames(sc_snowflakes), 1),
+    'X06': ('Candy cane spiral', frames(sc_candy_spiral), 0.5),
+    'X07': ("Santa's sleigh", frames(sc_sleigh), 1),
+    'X08': ('Flash hits', frames(sc_flash_hits), 0.5),
+    'X09': ('Tree lights pop on', frames(sc_lights_pop), 1),
+    'X10': ('Gingerbread dance', frames(sc_gingerbread), 1),
+    'X11': ('Presents down the chimney', frames(sc_chimney), 1),
+    'X12': ('Snowy tree', frames(sc_snowy_tree), 2),
+    'X13': ('Jingle bells', frames(sc_bells), 1),
+    'X14': ('Stockings', frames(sc_stockings), 1),
+    'X15': ('Bouncing ornaments', frames(sc_ornaments_bounce), 1),
+    'X16': ('Tree explosion', frames(sc_tree_explosion), 1),
+    'X17': ('Fireworks finale', frames(sc_santa_finale), 1),
+    'X18': ('Gentle snow', frames(sc_gentle_snow), 2),
+    'X19': ('Snowman', frames(sc_snowman), 2),
+    'X20': ('Tree slowly lights', frames(sc_tree_build), 2),
+    'X21': ('Wreath', frames(sc_wreath), 2),
+    'X22': ('Star rises', frames(sc_star_rises), 1),
+    'X23': ('Reindeer gallop', frames(sc_reindeer_gallop), 0.5),
+    'X24': ('Red and gold whirl', frames(sc_whirl), 0.5),
+    'X25': ('Presents bounce', frames(sc_presents_bounce), 1),
+}
+N = {
+    'N01': ('Christmas Eve tree', frames(sc_tree_twinkle), 2),
+    'N02': ('Magic tree grows', frames(sc_tree_grows), 1),
+    'N03': ('Nut crack', n2.nut_crack(), 1),
+    'N04': ('Deal with it', n2.deal_with_it(), 1),
+    'N05': ('Shades head bob', n2.head_bob(), 1),
+    'N06': ('Boogie piano', frames(sc_piano_boogie), 1),
+    'N07': ('Candy cane flash', frames(sc_candy_flash), 1),
+    'N08': ('Toy soldiers march', frames(sc_soldiers), 1),
+    'N09': ('Nutcracker guitar', n2.guitar_moment(), 1),
+    'N10': ('Sugar plum sparkle', frames(sc_sugar_plum), 1),
+    'N11': ('Present unwrap', frames(sc_present_unwrap), 1),
+    'N12': ('Mouse King', frames(sc_mice), 1),
+    'N13': ('Guitar shred', frames(sc_guitar_shred), 1),
+    'N16': ('Land of Sweets', frames(sc_sweets), 1),
+    'N18': ('Nutcracker at piano', frames(sc_nutcracker_piano), 1),
+    'N19': ('Grand finale', frames(sc_grand_finale), 1),
+}
+ALL = {**N, **X}
+
+NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
+            (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),
+            (110.5, 'N07'), (113.7, 'N10'), (118.9, 'X12'), (132.9, 'N11'), (149.9, 'N06'), (154.5, 'X13'),
+            (164.9, 'N05'), (183.3, 'N08'), (191.7, 'N18'), (202.1, 'X15'), (224.7, 'N03'), (227.9, 'N13'),
+            ('+8bars', 'N19')]
+WIZ_CUES = [(0.0, 'X01'), (6.3, 'X02'), (12.8, 'X03'), (19.3, 'X04'), (25.7, 'X05'), (29.0, 'X06'),
+            (37.0, 'X07'), (43.5, 'X08'), (50.0, 'X09'), (56.9, 'X10'), (71.0, 'X08'), (74.2, 'X11'),
+            (82.3, 'X03'), (88.8, 'X12'), (98.5, 'X13'), (111.1, 'X07'), (126.0, 'X08'), (129.3, 'X04'),
+            (137.3, 'X14'), (143.8, 'X05'), (147.0, 'X16'), (159.6, 'X15'), (172.5, 'X17')]
+RUS_CUES = [(0.0, 'X18'), (19.3, 'X19'), (33.2, 'X20'), (47.7, 'X21'), (61.6, 'X14'), (72.2, 'X22'),
+            (75.3, 'X23'), (89.6, 'X10'), (98.9, 'X24'), (113.0, 'X13'), (127.2, 'X03'), (139.2, 'X06'),
+            (153.4, 'X25'), (167.6, 'X10'), (181.0, 'X08'), (184.4, 'X07'), (191.3, 'X15'), (197.1, 'X12'),
+            (209.2, 'X18'), (216.8, 'X16'), (231.0, 'X23'), (245.1, 'X24'), (256.3, 'X17')]
+
+SHOWS = {
+    'nutrocker': dict(title='Nutrocker', song='nutrocker', cues=NUT_CUES, bar=1.30),
+    'wizards': dict(title='Wizards in Winter (Santa show)', song='wizards_in_winter', cues=WIZ_CUES, bar=4 * 0.395),
+    'madrussian': dict(title="A Mad Russian's Christmas (Christmas Eve show)", song='mad_russian', cues=RUS_CUES, bar=4 * 0.441),
+}
+
+
+def scenes_for(key):
+    codes = []
+    for _, c in resolved_cues(key):
+        if c not in codes:
+            codes.append(c)
+    return {c: ALL[c] for c in sorted(codes)}
+
+
+BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441}
+
+
+
+def resolved_cues(key):
+    import os
+    p = os.path.join(os.path.dirname(__file__), '..', 'data', 'final_cues.json')
+    return [(float(t), c) for t, c in json.load(open(p))[key]]

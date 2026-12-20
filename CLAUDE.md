@@ -1,0 +1,58 @@
+# Net light show controller: handoff notes
+
+Context for a Claude Code session running on Michael's mini PC (`minipc-1`, Ubuntu; Home Assistant runs here in a KVM VM).
+
+## Goal
+Run three music-synced Christmas light shows on a **Govee H6811 net light** (40 x 12 grid = 480 LEDs) with no tapping:
+the phone plays the song (Apple Music) in the front yard; this controller drives the net over the LAN.
+
+## How sync works
+1. Michael opens the remote page (`python3 -m netshow.server`, port 8765) on his phone over UniFi Teleport.
+2. He cues the song in Apple Music and pauses it, then taps a show.
+3. The net counts down 5-4-3-2-1 (1 s each) then shows a green ▶. He presses play on the ▶. t = 0 is the ▶.
+4. Cue times in `data/final_cues.json` are **music time = seconds from the first note** (not from file start).
+   Per-show lag (tap to first note) lives in `data/audio_offsets.json`; the page has live ±nudge and "keep this timing".
+
+## Status
+- Scenes, cues and timing were built and reviewed with Michael against preview videos (Nutrocker reviewed closely; Wizards
+  = "Santa show", Mad Russian = "Christmas Eve show", both traditional Christmas imagery; no wizards/Russian themes).
+- `netshow/` code is tested only against a fake UDP listener. **Not yet run on the real net.**
+
+## Step 1 (do this first): probe the real device
+`python3 -m netshow.probe` (LAN Control must be ON for the net in the Govee app; this host must be on the same L2/VLAN,
+UDP 4001/4002/4003; multicast 239.255.255.250 must not be blocked by UniFi).
+It walks Michael through what he sees and writes `data/layout.json`. Unknowns it answers:
+- Does the H6811 accept the undocumented DreamView/"razer" stream at all? (packet format in `netshow/govee_lan.py`)
+- How many colour slots it renders (count byte is 8-bit, so max 255 per packet; the net has 480 LEDs).
+  If < 480, `sender.py` downsamples the 40x12 frame into blocks. Maybe the 2nd header byte is a high size byte (`size16`).
+- Slot order on the grid. Set `"order"` in layout.json by hand from the probe note (options in `sender.py`).
+- Max frame rate (player defaults to 20 fps).
+
+## If streaming is NOT supported: plan B
+Switch uploaded DIY scenes on cue instead of streaming:
+- The GIFs (one per scene code) were delivered separately; Michael uploads each as a DIY scene named with its code (N06, X12…).
+- Switch via Govee cloud API v2 (needs a Govee API key): list DIY scenes, then `devices.capabilities.diy_scene` control.
+  **Limit: 10 control requests per minute per device**; the densest minute has ~10 cues, so thin cues to <=8/min.
+  Cloud latency ~200-400 ms: send each switch ~0.3 s early. Verify the exact v2 endpoint/payload against Govee docs.
+- Or govee2mqtt in HA (DIY scenes need the API key too).
+- The countdown would then be a DIY scene as well.
+
+## Later (nice to have)
+- Hubspace smart plugs (path lights/arch/trees, inflatables, left Star Shower) via the community HACS integration, for
+  section-level moments only (cloud lag ~seconds, don't cycle inflatables). The outlet feeding the net must stay on.
+- HA button/script to start a show instead of the web page.
+
+## Design rules learned on the real net (keep these)
+- Black background. Dim colours render bright (a 30,0,30 background showed as lavender). Use full-brightness colours only.
+- Features >= 2 px; 1-px dark gaps smear away. Lit details on black survive better than dark details on lit areas.
+- Few, bold objects per scene. The net sags in the middle.
+
+## Files
+- `show/` scene generators (each scene = 10 frames of 40x12 RGB), `show/shows.py` = scene catalog + `BEAT` per show.
+- `data/final_cues.json` = [music_time, scene_code] per show. `netshow/` = LAN protocol, probe, player, sender, phone server.
+- Dry run without hardware: `python3 -m netshow.server --dry-run`.
+
+## Workflow
+Changes are designed in a Claude chat with Michael (previews reviewed there), committed and pushed to
+`usfbullsfan/light-controller`, then pulled on the mini PC. `tools/` holds the analysis/preview scripts;
+`data/analysis/beats.json` holds the beat grids (file time; subtract lead_in_s for music time).
