@@ -86,11 +86,19 @@ def scene_value(code):
     return None
 
 
+def _norm(name):
+    """'N01', 'n1 ', 'N1' -> 'N1' (letter prefix + number without leading zeros)."""
+    import re
+    s = name.strip().upper().replace(" ", "")
+    m = re.fullmatch(r"([A-Z]*)0*(\d+)", s)
+    return f"{m.group(1)}{int(m.group(2))}" if m else s
+
+
 def value_by_name(name):
-    """Exact (case/space-insensitive) match on the DIY scene title, e.g. 'N06'."""
-    key = name.strip().upper()
+    """Match a DIY scene title, ignoring case, spaces and leading zeros (N1 == N01)."""
+    key = _norm(name)
     for n, v in diy_scenes().items():
-        if n.strip().upper() == key:
+        if _norm(n) == key:
             return v
     return None
 
@@ -116,10 +124,10 @@ def main():
         v = value_by_name(a[1]) or scene_value(a[1]); print("value", v); print(set_diy(v) if v is not None else "no DIY scene named " + a[1])
     elif a[0] == "check":
         import json as _j
-        names = {n.strip().upper() for n in diy_scenes(refresh=True)}
+        names = {_norm(n) for n in diy_scenes(refresh=True)}
         m = _j.load(open(os.path.join(DATA, "upload_names.json")))
         for show, mp in m.items():
-            need = sorted(set(mp.values()) - names)
+            need = sorted({_norm(v) for v in mp.values()} - names, key=lambda x: int(''.join(ch for ch in x if ch.isdigit())))
             print(f"{show:11s} {len(mp) - len(need)}/{len(mp)} uploaded" + (f"   missing: {' '.join(need)}" if need else "   OK"))
     elif a[0] == "latency":
         for code in (a[1:] * 2)[:4]:
