@@ -59,7 +59,7 @@ N = {
 }
 # Deck the Halls (Mannheim Steamroller): Electrical Parade floats. Beat 0.3715 s (161.5 BPM).
 P = {
-    'P01': ('Parade lights on', frames(pd.sc_parade_lights_on), [1.04] * 9 + [3.0]),
+    'P01': ('Parade lights on', frames(pd.sc_parade_lights_on), [0.79] * 9 + [3.0]),  # spans first beat -> bass entry
     'P02': ('Christmas train', frames(pd.sc_train), 1),
     'P03': ('Tree float', frames(pd.sc_tree_float), 1),
     'P04': ('Toy soldiers in lights', frames(pd.sc_soldiers_lit), 1),
