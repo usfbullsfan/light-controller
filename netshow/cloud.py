@@ -6,8 +6,9 @@ Limits: 10 control calls per minute per device, 10,000 calls per day. Latency ~0
 CLI (run on the mini PC):
   python3 -m netshow.cloud devices          # find the net's sku/device id (cached)
   python3 -m netshow.cloud scenes           # list DIY scenes on the net (cached to data/cloud_cache.json)
-  python3 -m netshow.cloud set N06          # switch to the DIY scene whose name starts with N06
-  python3 -m netshow.cloud latency N01 N06  # time a few switches (uses 4 of the 10/min budget)
+  python3 -m netshow.cloud set N06          # switch to the DIY scene titled N06
+  python3 -m netshow.cloud latency N01 N02  # time a few switches (uses 4 of the 10/min budget)
+  python3 -m netshow.cloud check            # which uploads each show still needs
 """
 import json, os, sys, time, uuid, urllib.request
 from netshow.config import DATA
@@ -82,6 +83,15 @@ def scene_value(code):
     return None
 
 
+def value_by_name(name):
+    """Exact (case/space-insensitive) match on the DIY scene title, e.g. 'N06'."""
+    key = name.strip().upper()
+    for n, v in diy_scenes().items():
+        if n.strip().upper() == key:
+            return v
+    return None
+
+
 def set_diy(value):
     sku, dev = find_net(); inst = _cache().get("diy_instance", "diyScene")
     body = {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev,
@@ -97,10 +107,17 @@ def main():
         for n, v in sorted(diy_scenes(refresh=True).items()):
             print(f"{n:40s} {v}")
     elif a[0] == "set":
-        v = scene_value(a[1]); print("value", v); print(set_diy(v) if v is not None else "no DIY scene named " + a[1])
+        v = value_by_name(a[1]) or scene_value(a[1]); print("value", v); print(set_diy(v) if v is not None else "no DIY scene named " + a[1])
+    elif a[0] == "check":
+        import json as _j
+        names = {n.strip().upper() for n in diy_scenes(refresh=True)}
+        m = _j.load(open(os.path.join(DATA, "upload_names.json")))
+        for show, mp in m.items():
+            need = sorted(set(mp.values()) - names)
+            print(f"{show:11s} {len(mp) - len(need)}/{len(mp)} uploaded" + (f"   missing: {' '.join(need)}" if need else "   OK"))
     elif a[0] == "latency":
         for code in (a[1:] * 2)[:4]:
-            v = scene_value(code); t = time.time(); r = set_diy(v)
+            v = value_by_name(code) or scene_value(code); t = time.time(); r = set_diy(v)
             print(f"{code}: {1000 * (time.time() - t):.0f} ms  -> {r.get('code', r)}"); time.sleep(3)
 
 

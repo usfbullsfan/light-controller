@@ -66,8 +66,11 @@ class ScenePlayer:
 
     def start(self, key):
         self.stop()
+        import json, os
+        from netshow.config import DATA
+        names = json.load(open(os.path.join(DATA, "upload_names.json")))[key]
         cues = thin(shows.resolved_cues(key), keep=protected(key))
-        vals = [(t, c, cloud.scene_value(c)) for t, c in cues]
+        vals = [(t, names[c], cloud.value_by_name(names[c])) for t, c in cues]  # shown/uploaded name, e.g. N06
         self.missing = sorted({c for _, c, v in vals if v is None})
         self.running = key; self.nudge_s = 0.0; self.current = None
         self.t0 = time.monotonic() + len(COUNT)

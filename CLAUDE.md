@@ -23,8 +23,12 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
   Countdown uses documented LAN solid colours (5 red/white blinks, then solid GREEN = press play; t=0 at green).
   Switches go out 0.35 s early; cues thinned to <=8 per 60 s (`data/protected_cues.json` lists cues never dropped).
   Server auto-selects plan B when layout.json has "stream": false, or with `--scenes`.
-- Needs: Govee API key in `data/govee_api_key` (gitignored), and the GIFs in `gifs/` uploaded as DIY scenes in the
-  Govee app, each named starting with its code (e.g. "N06 Boogie piano"). `python3 -m netshow.cloud scenes` lists them.
+- Needs: Govee API key in `data/govee_api_key` (gitignored; done on the mini PC). DIY scenes uploaded per show, one Govee
+  group per song, each titled exactly with its upload name from `data/upload_names.json` (internal scene code -> title):
+  N01-N18 Nutrocker, S01-S17 Santa show (Wizards), C01-C18 Christmas Eve (Mad Russian), numbered by first appearance.
+  The API only sees titles (not groups), hence the per-song letter. `python3 -m netshow.cloud check` reports what's missing.
+- Verified 2026-12-20: API lists the H6811's DIY scenes and switches them (code 200). Round trip from Michael's Mac
+  sandbox 630-920 ms; measure from the mini PC before tuning LEAD.
 - Unknown: whether the Govee app plays uploaded GIFs at the GIF's own frame timing or its own speed.
 
 ## Step 1 (do this first): probe the real device
