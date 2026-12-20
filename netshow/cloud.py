@@ -114,27 +114,29 @@ def _norm(name):
     return f"{m.group(1)}{int(m.group(2))}" if m else s
 
 
-_last_refresh = [0.0]
+_last_refresh = [0.0]          # last time we asked Govee for the scene list (success or failure)
 
 
 def value_by_name(name):
     """Match a DIY scene title, ignoring case, spaces and leading zeros (N1 == N01).
-    If the title isn't in the cached list, re-read the list from Govee (at most every 20 s): scenes uploaded after
-    the cache was written would otherwise look missing."""
+    Uses the cached list; re-reads it from Govee only if the title isn't there, and at most once every 30 s (so a
+    slow or failing Govee can't make every scene lookup wait on it)."""
     key = _norm(name)
-    for attempt in (0, 1):
-        try:
-            scenes = diy_scenes(refresh=attempt == 1)
-        except Exception as e:                     # Govee slow/unreachable: use what we have, don't crash the tap
-            print("Govee scene list failed:", e, flush=True)
-            return None
+    def find(scenes):
         for n, v in scenes.items():
             if _norm(n) == key:
                 return v
-        if attempt == 0 and time.time() - _last_refresh[0] < 20:
-            return None
-        _last_refresh[0] = time.time()
-    return None
+        return None
+    cached = _cache().get("diy") or {}
+    v = find(cached)
+    if v is not None or time.time() - _last_refresh[0] < 30:
+        return v
+    _last_refresh[0] = time.time()
+    try:
+        return find(diy_scenes(refresh=True))
+    except Exception as e:                     # Govee slow/unreachable: use what we have, don't crash the tap
+        print("Govee scene list failed:", e, flush=True)
+        return None
 
 
 def set_diy(value):
