@@ -25,20 +25,21 @@ def lead():
 MAX_PER_MIN = 8
 MAX_PER_MIN_SHOW = {'wizards': 9, 'cancan': 9, 'deck': 9}  # Govee allows 10/min; these shows need 9 in one stretch
 RED, BLUE, YELLOW, GO = (255, 0, 0), (0, 0, 255), (255, 200, 0), (0, 255, 0)
-COUNTDOWN_S = 3
+COUNTDOWN_S = 4
+WHITE_S = 2.0      # between songs: white this long after a song ends, then blank = press play on the next
 
 
 def countdown_colors():
-    """Red, blue, yellow (3-2-1), then GREEN = press play, then dark until the show starts. Saturated colours only:
-    white takes the net longer to change to. data/countdown_s (seconds) adds extra red/blue steps in front."""
+    """Red, blue, yellow, green (1 s each), then BLANK = press play. Saturated colours only: white takes the net
+    longer to change to. data/countdown_s (seconds) adds extra red/blue steps in front."""
     import os
     from netshow.config import DATA
     try:
         n = int(float(open(os.path.join(DATA, "countdown_s")).read().strip()))
     except Exception:
         n = COUNTDOWN_S
-    n = max(3, n)
-    return [RED if k % 2 == 0 else BLUE for k in range(n - 3)][::-1] + [RED, BLUE, YELLOW]
+    n = max(4, n)
+    return [RED if k % 2 == 0 else BLUE for k in range(n - 4)][::-1] + [RED, BLUE, YELLOW, GO]
 
 
 def protected(key):
@@ -73,7 +74,12 @@ def thin(cues, max_per_min=MAX_PER_MIN, keep=()):
     return cues
 
 
-GREEN_S = 1.0   # green shows this long (= press play now), then the net goes dark until the song's first scene
+def _after_blank(cues, blank_at):
+    """A song's first scene is never sent before its blank (so the blank is always seen as 'press play')."""
+    if cues:
+        at, *rest = cues[0]
+        cues[0] = (max(at, blank_at + lead()), *rest)
+    return cues
 
 
 def fullshow_cfg():
@@ -119,7 +125,10 @@ class ScenePlayer:
         except Exception:
             pass
         try:
-            return float(json.load(open(os.path.join(DATA, "analysis", "beats.json")))[shows.SHOWS[key]["song"]]["lead_in_s"])
+            a = json.load(open(os.path.join(DATA, "analysis", "beats.json")))[shows.SHOWS[key]["song"]]
+            # Michael's downloaded tracks start with sound right away (our analysis copies had digital silence in
+            # front), so the offset is only the audible pre-roll before the first note (e.g. Deck's faint swell)
+            return max(0.0, float(a["lead_in_s"]) - float(a.get("silence_s", 0.0)))
         except Exception:
             return 0.0
 
@@ -167,32 +176,38 @@ class ScenePlayer:
         self.missing = sorted({c for _, c, v in vals if v is None})
         self.full = False; self.show_now = key; self.show_start = 0.0
         self.running = key; self.nudge_s = 0.0; self.current = None; self.off = self.offset(key)
-        sched = [(t + self.off, key, 0.0, self.off, c, v) for t, c, v in vals]
+        sched = _after_blank([(t + self.off, key, 0.0, self.off, c, v) for t, c, v in vals], 0.0)
         self._go(sched)
 
     def start_full(self, order=None):
-        """Every song in order (the Apple Music playlist): one countdown, press play on the playlist's first song at
-        0:00 on green; each next song is assumed to start when the previous track ends (+ gap_s)."""
+        """Every song in order. One countdown, then for each song: press play on the BLANK; when the song ends the net
+        goes WHITE for WHITE_S, then BLANK again = press play on the next song (so each song is started by hand and
+        nothing drifts). Song length = the track's duration minus the silence our analysis copy had in front."""
         self.stop()
         cfg = fullshow_cfg()
         order = order or cfg["order"]
         import json, os
         from netshow.config import DATA
         beats = json.load(open(os.path.join(DATA, "analysis", "beats.json")))
-        sched, ts = [], 0.0
-        for key in order:
+        cloud_cues, lan, ts = [], [], 0.0
+        for i, key in enumerate(order):
             off = self.offset(key)
-            sched += [(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)]
-            ts += beats[shows.SHOWS[key]["song"]]["duration_s"] + float(cfg.get("gap_s", 0.0))
+            if i:
+                lan.append((ts - WHITE_S, key, ts, off, "WHITE", (255, 255, 255)))
+                lan.append((ts, key, ts, off, "BLANK", (0, 0, 0)))
+            cloud_cues += _after_blank([(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)], ts)
+            a = beats[shows.SHOWS[key]["song"]]
+            ts += float(a["duration_s"]) - float(a.get("silence_s", 0.0)) + WHITE_S
         # across song boundaries too: stay within Govee's per-minute limit (never drop a song's first cue)
-        firsts = {round(min(x[0] for x in sched if x[1] == k), 1) for k in order}
-        kept = thin([(x[0], i) for i, x in enumerate(sched)], 9, keep=firsts)
-        dropped = set(range(len(sched))) - {i for _, i in kept}
+        firsts = {round(min(x[0] for x in cloud_cues if x[1] == k), 1) for k in order}
+        kept = thin([(x[0], i) for i, x in enumerate(cloud_cues)], 9, keep=firsts)
+        dropped = set(range(len(cloud_cues))) - {i for _, i in kept}
         for i in sorted(dropped):
-            print(f"full show: dropped {sched[i][4]} at {sched[i][0] - sched[i][2] - sched[i][3]:.1f}s in {sched[i][1]} "
-                  "(too many switches in one minute across songs)", flush=True)
-        sched = [sched[i] for _, i in kept]
-        self.missing = sorted({x[4] for x in sched if x[5] is None})
+            x = cloud_cues[i]
+            print(f"full show: dropped {x[4]} at {x[0] - x[2] - x[3]:.1f}s in {x[1]} (too many switches in a minute)",
+                  flush=True)
+        sched = sorted([cloud_cues[i] for _, i in kept] + lan, key=lambda x: x[0])
+        self.missing = sorted({x[4] for x in cloud_cues if x[5] is None})
         self.full = True; self.show_now = order[0]; self.show_start = 0.0; self.off = self.offset(order[0])
         self.running = "full"; self.nudge_s = 0.0; self.current = None
         self._go(sched)
@@ -267,12 +282,16 @@ class ScenePlayer:
                 break
             self._lan(g.color, *col)
         if self._at(0):
-            self._lan(g.color, *GO)
-        if self._at(GREEN_S):
-            self._lan(g.color, 0, 0, 0)      # dark: playing; scenes start with the music (LAN, instant)
+            self._lan(g.color, 0, 0, 0)      # BLANK = press play now (t = 0); scenes start with the music
         for at, key, start, off, code, v in vals:
-            if not self._at(at + self.nudge_s - LEAD_S):
+            lan = isinstance(v, tuple)
+            if not self._at(at + self.nudge_s - (0 if lan else LEAD_S)):
                 break
+            if lan:                          # between songs: white = song over, blank = press play on the next
+                self._lan(g.color, *v)
+                if code == "BLANK":
+                    self.show_now = key; self.show_start = start; self.off = off; self.current = None
+                continue
             self.current = code; self.show_now = key; self.show_start = start; self.off = off
             if v is not None:
                 self._send(code, v)
