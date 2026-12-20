@@ -73,7 +73,7 @@ P = {
     'P12': ('Reindeer in lights', frames(pd.sc_reindeer_lit), 1),
     'P13': ('Star float', frames(pd.sc_star_float), 1),
     'P14': ('Parade finale', frames(pd.sc_parade_finale), 0.5),
-    'P15': ('Parade lights out', frames(pd.sc_parade_lights_out), [0.7] * 9 + [4.0]),
+    'P15': ('Merry Christmas finale', [pd.sc_merry_christmas(t) for t in range(6)], 2),
 }
 # Christmas Can-Can (Straight No Chaser). Beat 0.395 s (152 BPM). K09 frame times follow the sung words.
 K = {

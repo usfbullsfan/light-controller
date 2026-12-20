@@ -47,31 +47,42 @@ def border(f, t, pal='xmas', n=None):
 
 
 # ---------------------------------------------------------------- floats
-LOCO = ["      MM          ",
-        "      MM    CCCC  ",
-        " BBBBBBBBB  CCCC  ",
-        " BBBBBBBBB  CWWC  ",
-        "BBBBBBBBBBBBCCCCC ",
-        "RRRRRRRRRRRRRRRRRR"]
-CAR = ["XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "RRRRRRRR"]
+LOCO = ["                   SSSS ",
+        "  CCCCCC            SS  ",
+        "  CCCCCC     YY     SS  ",
+        "  CWWCCC  BBBBBBBBBBBBBB",
+        "  CWWCCCBBBBBBBBBBBBBBBBY",
+        "  CCCCCCBBBBBBBBBBBBBBBB",
+        "  RRRRRRRRRRRRRRRRRRRRRRR",
+        "                      RRR"]
+
+
+def wheel(f, x, y, t):
+    """3x3 wheel with a spoke that turns."""
+    block(f, x, y, 3, 3, WHITE)
+    sp = [(1, 0), (2, 1), (1, 2), (0, 1)][t % 4]
+    put(f, x + sp[0], y + sp[1], GOLD)
 
 
 def sc_train(t):
+    """A steam locomotive, side on, heading right: cab, boiler with dome and stack, headlight, cowcatcher,
+    three big turning wheels, smoke drifting back. Lights chase along the cab and frame."""
     f = blank()
-    route(f, t, row=11)
-    lit(f, LOCO, 21, 3, t, 'warm', M=RED, B=GREEN, C=RED, W=GOLD)
-    for k, (x, c) in enumerate(((11, MAG), (1, BLUE))):
-        lit(f, CAR, x, 5, t + k, 'xmas', X=c)
-        spr(f, [" Y Y ", "YYYYY"], x + 1, 3, Y=GOLD)            # present bows on the cars
-    for wx in (3, 7, 13, 17, 23, 28, 34):                        # wheels turn: alternate rows
-        block(f, wx, 9 + 0, 2, 1, WHITE if (t + wx) % 2 == 0 else GOLD)
-        block(f, wx, 10, 2, 1, GOLD if (t + wx) % 2 == 0 else WHITE)
-    for k in range(3):                                           # smoke puffs drifting up/back
+    x0 = 8
+    spr(f, LOCO, x0, 1, S=GOLD, C=RED, W=GOLD, B=GREEN, Y=GOLD, R=RED)
+    chase(f, mask_of(["CCCCCC"] * 6, x0 + 2, 2), t, CHASE['warm'])          # cab outlined in bulbs
+    for x in range(x0 + 2, x0 + 25):                                        # frame bulbs
+        put(f, x, 7, CHASE['warm'][(x - t) % 5])
+    put(f, x0 + 24, 5, [WHITE, GOLD][t % 2])                                # headlight
+    for wx in (x0 + 4, x0 + 10, x0 + 16):
+        wheel(f, wx, 8, t)
+    line(f, x0 + 5, 9, x0 + 17, 9, GOLD) if t % 2 else line(f, x0 + 5, 8, x0 + 17, 8, GOLD)  # side rod
+    for k in range(3):                                                      # smoke puffs drifting back
         p = (t + k * 3) % 9
-        if p < 6:
-            block(f, 27 - p, 1 - p // 2 - k, 2, 1, WHITE)
+        if p < 7:
+            block(f, x0 + 19 - p * 2, max(0, 0 - p // 3), 2, 1, WHITE)
+    route(f, t)
     return f
-
 
 
 def big_tree(f, cx, t, pal='xmas', star=True, lights=True, base=10):
@@ -173,20 +184,34 @@ def sc_sea_serpent(t):
     head = ["  GGGG ", " GGGGGG", "GGWGGGG", "GGGGGGR", " GGGG  "]
     hm = mask_of(head, 29, 3)
     spr(f, head, 29, 3)
-    spr(f, ["  RRW", " RRR ", "WWWW "], 29, 0)                   # Santa hat
+    spr(f, ["WRR  ", " RRR ", " WWWW"], 31, 0)                   # Santa hat, pom to the left
     chase(f, body | hm, t, CHASE['xmas'])
     return f
 
 
+SLEIGH_BIG = ["RRR           ",
+              "RRRR        R ",
+              "RRRRR      RRR",
+              "RRRRRRRRRRRRRR",
+              " RRRRRRRRRRRR ",
+              "  Y   Y   Y  Y",
+              "YYYYYYYYYYYYY "]
+
+
 def sc_sleigh_float(t):
+    """Santa's sleigh (tall back on the left, curled front and runner on the right) pulled by two reindeer."""
     f = blank()
     bob = t % 2
-    lit(f, SLEIGH, 2, 5 + bob, t, 'warm')
-    spr(f, ["  WW ", " SSS ", "RRRRR"], 3, 2 + bob, W=WHITE)      # Santa in the sleigh
-    for k, x in enumerate((15, 27)):
+    sy = 4 + bob
+    spr(f, ["  WR ", " RRRW", " SSS ", " WWW "], 4, sy - 3)            # Santa sitting in the sleigh
+    spr(f, SLEIGH_BIG, 1, sy, Y=GOLD)                                    # solid red sleigh, gold runner
+    for x in range(1, 15):                                              # bulbs chasing along the top trim
+        if get(f, x, sy + 3) == RED:
+            put(f, x, sy + 3, CHASE['warm'][(x - t) % 5])
+    for k, x in enumerate((18, 29)):
         rows = REINDEER[(t + k) % 2]
         lit(f, rows, x, 4 + (1 - bob if k == 0 else bob), t + k, 'warm', **({'R': DEER} if k == 0 else {}))
-    line(f, 11, 7 + bob, 15, 7, GOLD); line(f, 23, 7, 27, 7, GOLD)
+    line(f, 14, sy + 2, 18, 6, GOLD); line(f, 26, 6, 29, 6, GOLD)
     route(f, t)
     return f
 
@@ -209,11 +234,13 @@ def sc_carousel(t):
 
 def sc_presents_float(t):
     f = blank()
-    boxes = [(2, 5, 9, 6, RED), (12, 2, 7, 9, GREEN), (20, 6, 8, 5, BLUE), (29, 3, 9, 8, MAG)]
+    boxes = [(2, 5, 9, 6, RED), (12, 3, 7, 8, GREEN), (20, 6, 8, 5, BLUE), (29, 3, 9, 8, MAG)]
     for k, (x, y, w, h, c) in enumerate(boxes):
         rows = ["X" * w] * h
-        lit(f, rows, x, y + (1 if (t + k) % 4 == 0 else 0), t + k, 'warm', X=c)
-        block(f, x + w // 2, y, 1, h, GOLD)                       # ribbon
+        yy = y + (1 if (t + k) % 4 == 0 else 0)
+        lit(f, rows, x, yy, t + k, 'warm', X=c)
+        block(f, x + w // 2, yy, 1, h, GOLD)                      # ribbon
+        spr(f, ["YY YY", " YYY "], x + w // 2 - 2, yy - 2, Y=[GOLD, WHITE][(t + k) % 2])   # bow on top
     return f
 
 
@@ -280,4 +307,45 @@ def sc_parade_lights_out(t):
         for x in range(W):
             if g[y][x] != K and rr.random() < keep:
                 f[y][x] = g[y][x]
+    return f
+
+
+# Narrow 1-px-stroke letters (2 rows per stroke vertically) so all of CHRISTMAS fits inside the border.
+NARROW = {
+    'C': ["XXX", "XXX", "X  ", "X  ", "X  ", "X  ", "XXX", "XXX"],
+    'H': ["X X", "X X", "X X", "XXX", "XXX", "X X", "X X", "X X"],
+    'R': ["XXX", "XXX", "X X", "XXX", "XX ", "X X", "X X", "X X"],
+    'I': ["X", "X", "X", "X", "X", "X", "X", "X"],
+    'S': ["XXX", "XXX", "X  ", "XXX", "XXX", "  X", "XXX", "XXX"],
+    'T': ["XXX", "XXX", " X ", " X ", " X ", " X ", " X ", " X "],
+    'M': ["X   X", "XX XX", "X X X", "X X X", "X   X", "X   X", "X   X", "X   X"],
+    'A': [" X ", "XXX", "X X", "X X", "XXX", "XXX", "X X", "X X"],
+}
+RWG = [RED, WHITE, GREEN]
+
+
+def narrow_word(f, text, y0, swap=0):
+    width = sum(len(NARROW[ch][0]) for ch in text) + len(text) - 1
+    x = (W - width) // 2
+    for i, ch in enumerate(text):
+        spr(f, NARROW[ch], x, y0, X=(RED, GREEN)[(i + swap) % 2])
+        x += len(NARROW[ch][0]) + 1
+
+
+def rwg_border(f, t):
+    ring = [(x, 0) for x in range(W)] + [(W - 1, y) for y in range(1, H)] + \
+           [(x, H - 1) for x in range(W - 2, -1, -1)] + [(0, y) for y in range(H - 2, 0, -1)]
+    for i, (x, y) in enumerate(ring):
+        put(f, x, y, RWG[(i // 2 - t) % 3])
+
+
+def sc_merry_christmas(t):
+    """6-frame loop: MERRY (3 frames) then CHRISTMAS (3 frames), letters alternating red/green, inside a chasing
+    red / white / green border."""
+    f = blank()
+    rwg_border(f, t)
+    if t % 6 < 3:
+        word(f, MERRY, 2, swap=t % 2)
+    else:
+        narrow_word(f, "CHRISTMAS", 2, swap=t % 2)
     return f
