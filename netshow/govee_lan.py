@@ -115,7 +115,7 @@ class Govee:
 
     def frame(self, colors, gradient=False, size16=False, hdr=None):
         """colors: list of (r,g,b). Sends one razer colour packet."""
-        data = [1 if gradient else 0, len(colors) & 0xFF]
+        data = [1 if gradient else 0, len(colors) & 0xFF]  # count is one byte; >255 wraps (size16 tests only)
         for r, g, b in colors:
             data += [r & 0xFF, g & 0xFF, b & 0xFF]
         self._razer(self.packet(0xB0, data, size16=size16, hdr=hdr))
