@@ -43,12 +43,15 @@ SNOWMAN = [
     "WWWRRWWWW",
     " WWWWWWW ",
 ]
+# 5-wide body, 2-row legs; X / Z are the two gumdrop buttons (coloured per gingerbread person)
 GINGER = [
-    ["   NNN   ", "  NNNNN  ", "  NWNWN  ", "  NNNNN  ", "N NWWWN N", "NNNNRNNNN", "   NNN   ",
-     "   NRN   ", "  NNNNN  ", "  NN NN  ", " NN   NN ", " NN   NN "],
-    ["N  NNN  N", "N NNNNN N", "N NWNWN N", "NNNNNNNNN", "   NWN   ", "   NRN   ", "   NNN   ",
-     "   NRN   ", "  NNNNN  ", "  NN NN  ", "  NN  NN ", "  NN   NN"],
+    ["   NNN   ", "  NNNNN  ", "  NWNWN  ", "  NNNNN  ", "N NWWWN N", "NNNNNNNNN", "  NNXNN  ",
+     "  NNNNN  ", "  NNZNN  ", "  NNNNN  ", " NN   NN ", " NN   NN "],
+    ["N  NNN  N", "N NNNNN N", "N NWNWN N", "NNNNNNNNN", "  NWWWN  ", "  NNNNN  ", "  NNXNN  ",
+     "  NNNNN  ", "  NNZNN  ", "  NNNNN  ", "  NN  NN ", "  NN   NN"],
 ]
+MINI_PRESENT = [" Y Y ", "XXYXX", "YYYYY", "XXYXX"]
+BUTTONS = [(RED, GREEN), (WHITE, RED), (GREEN, WHITE)]
 STOCKING = ["WWWWW ", "WWWWW ", " RRRR ", " RRRR ", " RGRR ", " RRRR ", " RRRRR", "RRRRRR", "RRRRR "]
 WREATH_R = 4.6
 
@@ -74,27 +77,56 @@ def wreath(f, cx, cy, t=0):
 
 
 # ---------------- scenes
-HO = ["XX  XX  XXXX ", "XX  XX XXXXXX", "XX  XX XX  XX", "XXXXXX XX  XX", "XXXXXX XX  XX",
-      "XX  XX XX  XX", "XX  XX XXXXXX", "XX  XX  XXXX "]
 HO_SEQ = ['L', 'R', 'L', None, None, 'R', 'L', 'R', None, None]
 
 
-HO_LETTERS = ((0, 6, RED), (7, 13, GREEN))  # (first col, end col, colour) within HO: H red, O green
+H_ = ["XX  XX", "XX  XX", "XX  XX", "XXXXXX", "XXXXXX", "XX  XX", "XX  XX", "XX  XX"]
+O_ = [" XXXX ", "XXXXXX", "XX  XX", "XX  XX", "XX  XX", "XX  XX", "XXXXXX", " XXXX "]
+M_ = ["XX   XX", "XXX XXX", "XXXXXXX", "XX X XX", "XX   XX", "XX   XX", "XX   XX", "XX   XX"]
+E_ = ["XXXXX", "XXXXX", "XX   ", "XXXX ", "XXXX ", "XX   ", "XXXXX", "XXXXX"]
+R_ = ["XXXXX ", "XXXXXX", "XX  XX", "XXXXXX", "XXXXX ", "XX XX ", "XX  XX", "XX  XX"]
+Y_ = ["XX  XX", "XX  XX", "XX  XX", "XXXXXX", " XXXX ", "  XX  ", "  XX  ", "  XX  "]
+X_ = ["XX  XX", "XX  XX", " XXXX ", "  XX  ", "  XX  ", " XXXX ", "XX  XX", "XX  XX"]
+A_ = [" XXXX ", "XXXXXX", "XX  XX", "XX  XX", "XXXXXX", "XXXXXX", "XX  XX", "XX  XX"]
+S_ = [" XXXXX", "XXXXXX", "XX    ", "XXXXX ", " XXXXX", "    XX", "XXXXXX", "XXXXX "]
+HO_W = [H_, O_]
+MERRY = [M_, E_, R_, R_, Y_]
+XMAS = [X_, M_, A_, S_]
+
+
+def word(f, letters, y0, x0=None, swap=0):
+    """Letters alternate red / green (swap=1 starts green), 1-px gap between letters, 1-px white outline around the
+    outside of each letter. Outline uses 4-neighbours and skips each letter's own box, so gaps and holes stay dark."""
+    width = sum(len(g[0]) for g in letters) + len(letters) - 1
+    if x0 is None:
+        x0 = (W - width) // 2
+    lit, boxes, x = {}, [], 0
+    for i, g in enumerate(letters):
+        w = len(g[0]); c = (RED, GREEN)[(i + swap) % 2]
+        boxes.append((x, x + w))
+        for yy, r in enumerate(g):
+            for xx, ch in enumerate(r):
+                if ch != ' ':
+                    lit[(x + xx, yy)] = c
+        x += w + 1
+    hgt = len(letters[0])
+    inside = lambda px, py: 0 <= py < hgt and any(a <= px < b for a, b in boxes)
+    for px in range(-1, width + 1):
+        for py in range(-1, hgt + 1):
+            if (px, py) in lit or inside(px, py):
+                continue
+            if any((px + dx, py + dy) in lit for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                put(f, x0 + px, y0 + py, WHITE)
+    for (px, py), c in lit.items():
+        put(f, x0 + px, y0 + py, c)
+
+
+HO = ["XX  XX  XXXX ", "XX  XX XXXXXX", "XX  XX XX  XX", "XXXXXX XX  XX", "XXXXXX XX  XX",
+      "XX  XX XX  XX", "XX  XX XXXXXX", "XX  XX  XXXX "]
 
 
 def ho_word(f, x0, y0):
-    """'HO' with H red, O green and a 1-px white outline around the outside of each letter.
-    Outline uses 4-neighbours and skips each letter's own box, so the H gaps and O hole stay dark."""
-    lit = {(x, y) for y, r in enumerate(HO) for x, ch in enumerate(r) if ch != ' '}
-    inside = lambda x, y: 0 <= y < len(HO) and any(a <= x < b for a, b, _ in HO_LETTERS)
-    for x in range(-1, len(HO[0]) + 1):
-        for y in range(-1, len(HO) + 1):
-            if (x, y) in lit or inside(x, y):
-                continue
-            if any((x + dx, y + dy) in lit for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                put(f, x0 + x, y0 + y, WHITE)
-    for x, y in lit:
-        put(f, x0 + x, y0 + y, next(c for a, b, c in HO_LETTERS if a <= x < b))
+    word(f, HO_W, y0, x0)
 
 
 def sc_santa_ho(t):
@@ -131,7 +163,8 @@ def sc_gingerbread(t):
     f = blank()
     for k, x in enumerate((2, 15, 29)):
         pose = GINGER[(t + k) % 2]
-        spr(f, pose, x, (t + k) % 2 * 0)
+        b1, b2 = BUTTONS[k]
+        spr(f, pose, x, 0, X=b1, Z=b2)
     return f
 
 
@@ -156,16 +189,16 @@ def sc_wreath(t):
 
 def sc_chimney(t):
     f = blank()
-    block(f, 14, 7, 12, 5, RED)
-    for y in (8, 10):
-        for x in range(14, 26, 3):
-            put(f, x, y, WHITE)
-    block(f, 13, 6, 14, 1, WHITE)
     cols = [GREEN, BLUE, MAG, GOLD]
-    for k in range(2):
+    for k in range(2):  # small presents drop in above the chimney and sink into it
         p = (t + k * 5) % 10
-        if p < 7:
-            present(f, 17, -6 + p * 1.5, cols[(k + t // 5) % 4])
+        if p < 8:
+            spr(f, MINI_PRESENT, 15 + k * 5, -4 + p, X=cols[(k + t // 5) % 4])
+    block(f, 14, 5, 12, 7, RED)                      # taller chimney: cap row 4, body rows 5-11 (was cap 6)
+    for y in (6, 8, 10):                             # brick mortar, staggered
+        for x in range(15 + (y // 2) % 2 * 2, 26, 4):
+            put(f, x, y, WHITE)
+    block(f, 13, 4, 14, 1, WHITE)                     # snow cap
     santa(f, 27, y=-4 + (t % 2))
     return f
 
@@ -353,4 +386,43 @@ def sc_grand_finale(t):
     for k in range(6):
         block(f, rr.randrange(8, 31), rr.randrange(0, 11), 2, 2, RAINBOW[rr.randrange(8)])
     tree(f, 14, t=t, star=WHITE if t % 4 == 1 else GOLD)
+    return f
+
+
+ICONS = [(STAR, {}, 8), (BELL, {}, 8), (PRESENT, {'X': RED}, 6), (ORNAMENT, {'X': GREEN}, 6), (STOCKING, {}, 6)]
+
+
+def sc_icons_pop(t):
+    """One Christmas icon pops on per beat (star, bell, present, ornament, stocking), then all five dance."""
+    f = blank()
+    for i, ((rows, remap, w), x) in enumerate(zip(ICONS, (0, 9, 18, 26, 34))):
+        if t >= i:
+            if t < 5:
+                dy = 0
+            else:
+                dy = (t + i) % 2                       # neighbours bob in opposite directions
+            y = (12 - len(rows)) // 2 + dy
+            if t == i:                                 # the newest icon flashes white for its first beat
+                spr(f, rows, x, y, **{k: WHITE for k in 'RGYXWS'})
+            else:
+                spr(f, rows, x, y, **remap)
+    return f
+
+
+def sc_fireworks_big(t):
+    """Bigger, flashier finale: colour flashes, big overlapping shells across the whole net, glitter, lit tree."""
+    import random as _r
+    fills = {0: GOLD, 3: RED, 5: WHITE, 8: GREEN}
+    f = fill(fills[t]) if t in fills else blank()
+    shells = [(7, 5, 0, RED), (32, 5, 1, GREEN), (20, 4, 3, MAG), (10, 6, 5, GOLD), (30, 6, 6, CYAN), (20, 5, 8, WHITE)]
+    for cx, cy, st, c in shells:
+        a = (t - st) % 10
+        if a < 4:
+            burst(f, cx, cy, 1.5 + a * 2.0, c, n=14, sx=1.6, sy=0.8)
+            if a == 0:
+                block(f, cx - 1, cy - 1, 2, 2, WHITE)
+    rr = _r.Random(77 + t)
+    for _ in range(10):
+        put(f, rr.randrange(W), rr.randrange(H), [WHITE, GOLD][rr.randrange(2)])
+    tree(f, 14, t=t * 2)
     return f

@@ -61,6 +61,12 @@ PRESENT = [
 ]
 
 
+def line(f, x0, y0, x1, y1, c):
+    n = max(abs(x1 - x0), abs(y1 - y0), 1)
+    for i in range(n + 1):
+        put(f, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c)
+
+
 def present(f, x, y, col):
     spr(f, PRESENT, x, y, X=col)
 
@@ -170,14 +176,17 @@ def sc_snowy_tree(t):
     return f
 
 
+STAR_TWINKLE = [GOLD, (255, 235, 40), WHITE]
+
+
 def sc_lights_pop(t):
     f = blank()
     for k, x in enumerate((1, 14, 28)):
-        tree(f, x, lights=max(0, t * 2 - k * 4), t=0, star=GOLD if t >= 7 else GREEN)
+        tree(f, x, lights=max(0, t * 2 - k * 4), t=0, star=STAR_TWINKLE[(t + k) % 3])  # stars twinkle from the start
     return f
 
 
-def sc_tree_explosion(t):
+def tree_burst(t):
     f = blank()
     if t % 5 == 0:
         f = fill(GOLD)
@@ -186,6 +195,18 @@ def sc_tree_explosion(t):
     if t % 5:
         burst(f, 19, 1, r, [RED, GREEN, WHITE, MAG][t % 4], n=12, sx=1.6, sy=0.9)
     return f
+
+
+def sc_tree_explosion(t):
+    """Tree bursts with MERRY / XMAS flashed in between (red/green letters, white outline), like Santa's HO HO HO."""
+    from xmas2 import word, MERRY, XMAS
+    seq = {2: (MERRY, 0), 3: (MERRY, 1), 7: (XMAS, 0), 8: (XMAS, 1)}
+    if t in seq:
+        letters, swap = seq[t]
+        f = blank()
+        word(f, letters, 2, swap=swap)
+        return f
+    return tree_burst(t)
 
 
 def sc_present_unwrap(t):
@@ -419,8 +440,12 @@ def sc_lightning(t):
     return f
 
 
-def sc_sleigh(t):
+def sc_sleigh(t, flakes=0):
+    """Sleigh low on the left, two reindeer climbing up and to the right; only the lead reindeer has the red nose.
+    flakes > 0 adds that many snowflakes (drawn behind everything)."""
     f = blank()
+    if flakes:
+        snow(f, t, n=flakes, seed=31, speed=1.5)
     # moon + stars scroll left to show motion
     block(f, 35, 0, 3, 3, (255, 220, 120)); put(f, 35, 0, K)
     r = random.Random(3)
@@ -428,11 +453,12 @@ def sc_sleigh(t):
         x0, y = r.randrange(W), r.randrange(0, 4)
         put(f, (x0 - t * 4) % W, y, WHITE)
     bob = t % 2
-    spr(f, SLEIGH, 3, 5 + bob)
-    spr(f, REINDEER[t % 2], 14, 5 + (1 - bob))
-    spr(f, REINDEER[(t + 1) % 2], 25, 5 + bob)
-    for x in range(12, 26):
-        put(f, x, 8, GOLD)  # reins
+    sy, my, ly = 6 + bob, 3 + (1 - bob), 2 + bob          # sleigh, middle reindeer, lead reindeer (top row)
+    spr(f, SLEIGH, 2, sy)
+    spr(f, REINDEER[t % 2], 15, my, R=DEER)             # middle: brown nose
+    spr(f, REINDEER[(t + 1) % 2], 26, ly)               # lead: red nose
+    line(f, 11, sy + 2, 15, my + 3, GOLD)               # reins: sleigh -> middle -> lead
+    line(f, 23, my + 3, 26, ly + 3, GOLD)
     return f
 
 

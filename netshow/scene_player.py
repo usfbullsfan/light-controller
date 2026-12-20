@@ -23,6 +23,7 @@ def lead():
     except Exception:
         return LEAD
 MAX_PER_MIN = 8
+MAX_PER_MIN_SHOW = {'wizards': 9}  # Govee allows 10/min; the Santa show needs 9 in one stretch
 RED, WHITE, YELLOW, GO = (255, 0, 0), (255, 255, 255), (255, 200, 0), (0, 255, 0)
 COUNTDOWN_S = 10
 
@@ -63,6 +64,9 @@ def thin(cues, max_per_min=MAX_PER_MIN, keep=()):
     while (w := worst_window()):
         i, j = w
         cand = [k for k in range(max(1, i), min(j, len(cues) - 1)) if round(cues[k][0], 1) not in keep]
+        if not cand:
+            print(f"warning: {j - i} protected cues within 60 s from {cues[i][0]} (over the per-minute budget)")
+            break
         seglen = lambda k: (cues[k + 1][0] if k + 1 < len(cues) else 1e9) - cues[k][0]
         cues.pop(min(cand, key=seglen))
     return cues
@@ -92,7 +96,7 @@ class ScenePlayer:
         import json, os
         from netshow.config import DATA
         names = json.load(open(os.path.join(DATA, "upload_names.json")))[key]
-        cues = thin(shows.resolved_cues(key), keep=protected(key))
+        cues = thin(shows.resolved_cues(key), MAX_PER_MIN_SHOW.get(key, MAX_PER_MIN), keep=protected(key))
         vals = [(t, names[c], cloud.value_by_name(names[c])) for t, c in cues]  # shown/uploaded name, e.g. N06
         self.missing = sorted({c for _, c, v in vals if v is None})
         self.running = key; self.nudge_s = 0.0; self.current = None

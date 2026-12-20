@@ -20,7 +20,7 @@ X = {
     'X14': ('Stockings', frames(sc_stockings), 1),
     'X15': ('Bouncing ornaments', frames(sc_ornaments_bounce), 1),
     'X16': ('Tree explosion', frames(sc_tree_explosion), 1),
-    'X17': ('Fireworks finale', frames(sc_santa_finale), 1),
+    'X17': ('Fireworks finale', frames(sc_fireworks_big), 0.5),
     'X18': ('Gentle snow', frames(sc_gentle_snow), 2),
     'X19': ('Snowman', frames(sc_snowman), 2),
     'X20': ('Tree slowly lights', frames(sc_tree_build), 2),
@@ -29,6 +29,9 @@ X = {
     'X23': ('Reindeer gallop', frames(sc_reindeer_gallop), 0.5),
     'X24': ('Red and gold whirl', frames(sc_whirl), 0.5),
     'X25': ('Presents bounce', frames(sc_presents_bounce), 1),
+    'X26': ('Candy cane spiral fast', frames(sc_candy_spiral), 0.25),
+    'X27': ('Christmas icons pop', frames(sc_icons_pop), 1),
+    'X28': ("Santa's sleigh in snow", frames(lambda t: sc_sleigh(t, flakes=22)), 1),
 }
 N = {
     'N01': ('Christmas Eve tree', frames(sc_tree_twinkle), 2),
