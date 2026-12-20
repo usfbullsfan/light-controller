@@ -25,16 +25,22 @@ of its first song, and press play when the net turns green. The songs follow on 
 <h2>One song</h2>
 <p>In Apple Music, have the song paused at 0:00 (the very start). Tap a show, then switch to Apple Music. The net blinks red/white (get ready), then <b>yellow-white-yellow</b> (3-2-1), then turns <b>solid green</b>: press play on the green. It then goes dark until the first note, when the show starts.</p>
 SHOWBUTTONS
-<button onclick="api('stop')">Stop</button>
+<button onclick="stopAll()">Stop</button>
 <div id=st></div>
 <p>Lights ahead of the music? tap +. Behind? tap &minus;.</p>
 <div class=row><button onclick="api('nudge?d=-0.25')">&minus;0.25 s</button><button onclick="api('nudge?d=-0.1')">&minus;0.1</button>
 <button onclick="api('nudge?d=0.1')">+0.1</button><button onclick="api('nudge?d=0.25')">+0.25 s</button></div>
 <button onclick="api('save')">Keep this timing for next time</button>
 <script>
-let started=false;
-async function full(){started=false;try{intro.currentTime=0;await intro.play();}catch(e){st.textContent='Intro audio did not play ('+e.name+'): starting without it';api('full');}}
-intro.addEventListener('playing',()=>{if(!started){started=true;api('full_intro');}});
+async function full(){
+ // unlock the audio inside the tap (iPhone rule), switch the net to the opening scene, then start the announcer
+ try{intro.muted=true;await intro.play();intro.pause();intro.currentTime=0;intro.muted=false;}
+ catch(e){st.textContent='Intro audio did not play ('+e.name+'): starting without it';return api('full');}
+ st.textContent='Starting the opening scene…';
+ await api('full_intro');
+ intro.currentTime=0;intro.play();
+}
+function stopAll(){intro.pause();intro.currentTime=0;api('stop');}
 const TITLES=TITLEMAP;
 async function loadOrder(){const o=await (await fetch('/api/order')).json();ord.textContent=o.map((k,i)=>`${i+1}. ${TITLES[k]}`).join('  ');
  ordedit.innerHTML=o.map((k,i)=>i?`<button style="min-height:40px" onclick="up(${i})">Move up: ${TITLES[k]}</button>`:'').join('');window._o=o;}

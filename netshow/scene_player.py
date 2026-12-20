@@ -195,18 +195,27 @@ class ScenePlayer:
         self._go(sched)
 
     def start_intro(self):
-        """Opening: the phone is playing the announcer intro; show the opening pageant (DIY scene I1), then run the
-        full show's countdown when the intro ends."""
+        """Opening. Called by the phone page BEFORE it starts the announcer audio: switch the net to the opening
+        pageant (DIY scene I1) and return only once Govee has confirmed it, so the page can start the audio right as
+        the scene appears. The full show's countdown follows when the intro ends."""
         self.stop()
         cfg = fullshow_cfg()
-        self.full = False; self.running = "intro"; self.t_intro = time.monotonic(); self.current = None
+        self.full = False; self.running = "intro"; self.current = None
+        self.stop_ev.clear()
         v = cloud.value_by_name("I1")
         self.missing = [] if v is not None else ["I1"]
-        self.stop_ev.clear()
-        def go():
+        def prep():                                   # LAN prep for the countdown, in the background
             self.g.wake(); self.g.keepalive(); self._lan(self.g.on, True); self._lan(self.g.brightness, 100)
-            if v is not None:
-                self._send("I1", v)
+        threading.Thread(target=prep, daemon=True).start()
+        if v is not None:
+            t = time.monotonic()
+            try:
+                r = cloud.set_diy(v)
+                print(f"I1: {1000 * (time.monotonic() - t):.0f} ms {r.get('code')}", flush=True)
+            except Exception as e:
+                print("switch failed I1", e, flush=True)
+        self.t_intro = time.monotonic()               # the page starts the audio now
+        def go():
             end = self.t_intro + float(cfg.get("intro_s", 25.25))
             while time.monotonic() < end:
                 if self.stop_ev.is_set():
