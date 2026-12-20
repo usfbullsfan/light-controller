@@ -10,7 +10,16 @@ from netshow.govee_lan import Govee
 from netshow import cloud
 import shows
 
-LEAD = 0.35
+LEAD = 0.35  # default; override with data/cloud_lead (seconds), set from measured latency
+
+
+def lead():
+    import os
+    from netshow.config import DATA
+    try:
+        return float(open(os.path.join(DATA, "cloud_lead")).read().strip())
+    except Exception:
+        return LEAD
 MAX_PER_MIN = 8
 COUNT = [(255, 0, 0), (255, 255, 255), (255, 0, 0), (255, 255, 255), (255, 0, 0)]  # 5..1
 GO = (0, 255, 0)
@@ -85,8 +94,21 @@ class ScenePlayer:
             time.sleep(min(d, 0.05))
         return False
 
+    def _send(self, code, v):
+        """Fire a switch in the background so a slow cloud reply never delays the next cue."""
+        def go():
+            t = time.monotonic()
+            try:
+                r = cloud.set_diy(v)
+                print(f"{code}: {1000 * (time.monotonic() - t):.0f} ms {r.get('code')}", flush=True)
+            except Exception as e:
+                print("switch failed", code, e, flush=True)
+        threading.Thread(target=go, daemon=True).start()
+
     def _run(self, vals):
         g = self.g; g.wake(); g.keepalive(); g.on(True); g.brightness(100)
+        threading.Thread(target=cloud.warm, daemon=True).start()  # open the HTTPS connection during the countdown
+        LEAD_S = lead()
         for k, col in enumerate(COUNT):
             if not self._at(-len(COUNT) + k):
                 break
@@ -94,14 +116,11 @@ class ScenePlayer:
         if self._at(0):
             g.color(*GO)
         for t, code, v in vals:
-            if not self._at(t + self.nudge_s - LEAD):
+            if not self._at(t + self.nudge_s - LEAD_S):
                 break
             self.current = code
             if v is not None:
-                try:
-                    cloud.set_diy(v)
-                except Exception as e:
-                    print("switch failed", code, e)
+                self._send(code, v)
         self._at(vals[-1][0] + 20)
         g.stop_keepalive(); self.running = None
 

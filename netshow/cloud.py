@@ -10,7 +10,7 @@ CLI (run on the mini PC):
   python3 -m netshow.cloud latency N01 N02  # time a few switches (uses 4 of the 10/min budget)
   python3 -m netshow.cloud check            # which uploads each show still needs
 """
-import json, os, sys, time, uuid, urllib.request
+import http.client, json, os, sys, threading, time, uuid, urllib.request
 from netshow.config import DATA
 
 BASE = "https://openapi.api.govee.com/router/api/v1"
@@ -27,12 +27,41 @@ def api_key():
     return k
 
 
+HOST, PREFIX = "openapi.api.govee.com", "/router/api/v1"
+_conn = None
+_lock = threading.Lock()
+
+
 def _call(method, path, body=None):
-    req = urllib.request.Request(BASE + path, method=method,
-                                 headers={"Govee-API-Key": api_key(), "Content-Type": "application/json"},
-                                 data=json.dumps(body).encode() if body is not None else None)
-    with urllib.request.urlopen(req, timeout=10) as r:
-        return json.loads(r.read())
+    """One persistent HTTPS connection (keep-alive), so each switch skips DNS + TLS setup."""
+    global _conn
+    data = json.dumps(body).encode() if body is not None else None
+    hdr = {"Govee-API-Key": api_key(), "Content-Type": "application/json", "Connection": "keep-alive"}
+    with _lock:
+        for attempt in (1, 2):
+            try:
+                if _conn is None:
+                    _conn = http.client.HTTPSConnection(HOST, timeout=10)
+                _conn.request(method, PREFIX + path, body=data, headers=hdr)
+                r = _conn.getresponse()
+                return json.loads(r.read())
+            except (http.client.HTTPException, OSError):
+                try:
+                    _conn.close()
+                except Exception:
+                    pass
+                _conn = None
+                if attempt == 2:
+                    raise
+
+
+def warm():
+    """Open the connection ahead of time (cheap state query) so the first switch is fast."""
+    sku, dev = find_net()
+    try:
+        _call("POST", "/device/state", {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev}})
+    except Exception:
+        pass
 
 
 def _cache():
@@ -130,6 +159,7 @@ def main():
             need = sorted({_norm(v) for v in mp.values()} - names, key=lambda x: int(''.join(ch for ch in x if ch.isdigit())))
             print(f"{show:11s} {len(mp) - len(need)}/{len(mp)} uploaded" + (f"   missing: {' '.join(need)}" if need else "   OK"))
     elif a[0] == "latency":
+        warm()
         for code in (a[1:] * 2)[:4]:
             v = value_by_name(code) or scene_value(code); t = time.time(); r = set_diy(v)
             print(f"{code}: {1000 * (time.time() - t):.0f} ms  -> {r.get('code', r)}"); time.sleep(3)
