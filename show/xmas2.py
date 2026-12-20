@@ -389,7 +389,7 @@ def sc_grand_finale(t):
     return f
 
 
-ICONS = [(STAR, {}, 8), (BELL, {}, 8), (PRESENT, {'X': RED}, 6), (ORNAMENT, {'X': GREEN}, 6), (STOCKING, {}, 6)]
+ICONS = [(STAR, {'Y': GREEN}, 8), (BELL, {}, 8), (PRESENT, {'X': RED}, 6), (ORNAMENT, {'X': GREEN}, 6), (STOCKING, {}, 6)]
 
 
 def sc_icons_pop(t):

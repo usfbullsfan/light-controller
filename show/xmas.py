@@ -446,6 +446,8 @@ def sc_sleigh(t, flakes=0):
     f = blank()
     if flakes:
         snow(f, t, n=flakes, seed=31, speed=1.5)
+        if flakes > 30:                                  # heavy snow: a second, faster layer
+            snow(f, t, n=flakes // 2, seed=57, speed=2.4)
     # moon + stars scroll left to show motion
     block(f, 35, 0, 3, 3, (255, 220, 120)); put(f, 35, 0, K)
     r = random.Random(3)
