@@ -34,6 +34,9 @@ SHOWBUTTONS
 <div class=row><button onclick="api('nudge?d=-0.25')">&minus;0.25 s</button><button onclick="api('nudge?d=-0.1')">&minus;0.1</button>
 <button onclick="api('nudge?d=0.1')">+0.1</button><button onclick="api('nudge?d=0.25')">+0.25 s</button></div>
 <button onclick="api('save')">Keep this timing for next time</button>
+<h2>Maintenance</h2>
+<button onclick="upd()">Update from GitHub and restart</button>
+<pre id=updout style="white-space:pre-wrap;font-size:13px;color:#cfd8d2"></pre>
 <script>
 async function full(){ // step 1: put the opening scene on the net, then wait for Michael to see it
  await api('full_intro'); annc.style.display='block'; annc.scrollIntoView({block:'center'});
@@ -42,6 +45,13 @@ async function announcer(){ // step 2 (a tap, so the iPhone allows audio): start
  annc.style.display='none';
  try{intro.currentTime=0;await intro.play();}catch(e){st.textContent='Intro audio did not play ('+e.name+')';}
  api('intro_started');
+}
+async function upd(){
+ if(!confirm('Stop any show, pull the latest version and restart the light show server?'))return;
+ updout.textContent='Updating…';
+ try{const r=await (await fetch('/api/update',{method:'POST'})).json();updout.textContent=r.output+'\n\nRestarting… the page reloads in 8 s.';}
+ catch(e){updout.textContent='Update request failed: '+e;return;}
+ setTimeout(()=>location.reload(),8000);
 }
 function stopAll(){intro.pause();intro.currentTime=0;annc.style.display='none';api('stop');}
 const TITLES=TITLEMAP;
@@ -95,6 +105,22 @@ def main():
             self.send_header("Content-Type", "audio/mp4"); self.send_header("Accept-Ranges", "bytes")
             self.send_header("Content-Length", str(len(chunk))); self.end_headers(); self.wfile.write(chunk)
 
+        def _update(self):
+            """Run ./update (git pull + pip install), send its output back, then restart this server in place."""
+            import subprocess, sys, threading, time
+            player.stop()
+            try:
+                r = subprocess.run(["./update"], cwd=HERE, capture_output=True, text=True, timeout=180)
+                out = (r.stdout + r.stderr).strip()[-4000:] or "(no output)"
+            except Exception as e:
+                out = f"update failed: {e}"
+            self._json({"output": out})
+            def restart():
+                time.sleep(1.0)
+                os.chdir(HERE)
+                os.execv(sys.executable, [sys.executable, "-m", "netshow.server"] + sys.argv[1:])
+            threading.Thread(target=restart, daemon=True).start()
+
         def do_GET(self):
             if self.path.startswith("/api/status"):
                 return self._json(player.status())
@@ -122,6 +148,8 @@ def main():
                 player.start_intro()
             elif u.path == "/api/intro_started" and hasattr(player, "intro_audio_started"):
                 player.intro_audio_started()
+            elif u.path == "/api/update":
+                return self._update()
             elif u.path == "/api/order":
                 from netshow.scene_player import save_order
                 return self._json(save_order(q.get("keys", "").split(","))["order"])
