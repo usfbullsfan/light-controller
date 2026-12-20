@@ -105,6 +105,13 @@ def main():
             from urllib.parse import urlparse, parse_qs
             u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
             print(time.strftime("%H:%M:%S"), "phone:", u.path.replace("/api/", ""), u.query, flush=True)
+            try:
+                return self._post(u, q)
+            except Exception as e:                  # never drop the phone's request: tell it what went wrong
+                import traceback; traceback.print_exc()
+                return self._json({"running": None, "error": f"{type(e).__name__}: {e}"})
+
+        def _post(self, u, q):
             if u.path == "/api/start" and q.get("show") in shows.SHOWS:
                 player.start(q["show"])
             elif u.path == "/api/stop":

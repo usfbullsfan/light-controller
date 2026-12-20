@@ -82,7 +82,9 @@ def diy_scenes(refresh=False):
     if c.get("diy") and not refresh:
         return c["diy"]
     sku, dev = find_net()
-    r = _call("POST", "/device/diy-scenes", {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev}})
+    # listing ~80 DIY scenes is slow on Govee's side (5-10 s, sometimes more): give it a long timeout
+    r = _call("POST", "/device/diy-scenes", {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev}},
+              timeout=30)
     opts = {}
     for cap in r.get("payload", {}).get("capabilities", []):
         for o in cap.get("parameters", {}).get("options", []):
@@ -121,7 +123,12 @@ def value_by_name(name):
     the cache was written would otherwise look missing."""
     key = _norm(name)
     for attempt in (0, 1):
-        for n, v in diy_scenes(refresh=attempt == 1).items():
+        try:
+            scenes = diy_scenes(refresh=attempt == 1)
+        except Exception as e:                     # Govee slow/unreachable: use what we have, don't crash the tap
+            print("Govee scene list failed:", e, flush=True)
+            return None
+        for n, v in scenes.items():
             if _norm(n) == key:
                 return v
         if attempt == 0 and time.time() - _last_refresh[0] < 20:

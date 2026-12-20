@@ -143,7 +143,8 @@ function show(s) {
     $('state').textContent = s.running;
     $('detail').textContent = (s.t === null ? 'starting…' : `song time ${s.t}s · scene ${s.scene}`) + (s.nudge ? ` · nudge ${s.nudge > 0 ? '+' : ''}${s.nudge}s` : '');
   }
-  if (s.missing && s.missing.length) say('Not uploaded to Govee: ' + s.missing.join(', '));
+  if (s.error) say('Mini PC error: ' + s.error);
+  else if (s.missing && s.missing.length) say('Not found on Govee: ' + s.missing.join(', ') + ' (Govee may be slow; try again)');
   if (s.version) $('ver').textContent = 'Version ' + s.version;
 }
 
