@@ -1,0 +1,45 @@
+"""One GIF for a whole song: built-in countdown (red, blue, yellow, green, then BLANK = press play), then every
+scene in order at its cue time, looping its own frames until the next cue. Needs no cloud switching at all: start
+the GIF (Govee app or one cloud call), press play on the blank.   python3 tools/song_gif.py cancan OUT.gif"""
+import os, sys
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [HERE, os.path.join(HERE, 'show')]
+from shows import ALL, frame_secs, resolved_cues
+from lib import to_img, blank, fill
+import json
+
+key, out = sys.argv[1], sys.argv[2]
+beats = json.load(open(os.path.join(HERE, 'data', 'analysis', 'beats.json')))
+import shows
+a = beats[shows.SHOWS[key]['song']]
+off = max(0.0, a['lead_in_s'] - a.get('silence_s', 0.0))
+song_len = a['duration_s'] - a.get('silence_s', 0.0)
+cues = resolved_cues(key)
+
+frames = []   # (frame, seconds)
+for c in [(255, 0, 0), (0, 0, 255), (255, 200, 0), (0, 255, 0)]:
+    frames.append((fill(c), 1.0))
+frames.append((blank(), off))                       # blank = press play; dark through any pre-roll
+for i, (t, code) in enumerate(cues):
+    end = cues[i + 1][0] if i + 1 < len(cues) else song_len - off
+    frs, secs = ALL[code][1], frame_secs(code)
+    el, k = 0.0, 0
+    while el < end - t - 1e-6:
+        d = min(secs[k % len(secs)], end - t - el)
+        frames.append((frs[k % len(frs)], d)); el += d; k += 1
+frames.append((blank(), 30.0))                       # dark after the song
+# merge identical neighbours, round to GIF's 10 ms steps keeping the running total exact
+merged = []
+for f, d in frames:
+    if merged and merged[-1][0] == f:
+        merged[-1][1] += d
+    else:
+        merged.append([f, d])
+ims, delays, acc, done = [], [], 0.0, 0
+for f, d in merged:
+    acc += d * 100; dd = round(acc) - done
+    if dd <= 0:
+        continue
+    done += dd; ims.append(to_img(f)); delays.append(dd * 10)
+ims[0].save(out, save_all=True, append_images=ims[1:], duration=delays, loop=0, disposal=1, optimize=False)
+print(f'{key}: {len(ims)} frames, {sum(delays)/1000:.1f} s, {os.path.getsize(out)/1e6:.2f} MB -> {out}')
