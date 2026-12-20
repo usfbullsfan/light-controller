@@ -52,8 +52,14 @@ class Govee:
     # The net sits on another VLAN behind the UniFi gateway. Its LAN path goes quiet (ARP aging /
     # Wi-Fi power-save) and UDP is silently dropped until something like a ping wakes it.
     # wake() primes the path; keepalive() keeps it warm while streaming.
+    def _ping(self, count=1):
+        try:
+            subprocess.run(["ping", "-c", str(count), "-W", "1", self.ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except FileNotFoundError:  # no ping binary: a status query also exercises the path
+            self.cmd("devStatus", {})
+
     def wake(self, count=2):
-        subprocess.run(["ping", "-c", str(count), "-W", "1", self.ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self._ping(count)
 
     def keepalive(self, every=2.0):
         self.stop_keepalive()
@@ -61,7 +67,7 @@ class Govee:
 
         def run():
             while not stop.wait(every):
-                subprocess.run(["ping", "-c", "1", "-W", "1", self.ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self._ping(1)
         threading.Thread(target=run, daemon=True).start()
 
     def stop_keepalive(self):
