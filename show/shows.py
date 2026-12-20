@@ -34,7 +34,7 @@ X = {
     'X28': ("Santa's sleigh in snow", frames(lambda t: sc_sleigh(t, flakes=40)), 1),
     # One-shot scenes: the third field is a list of per-frame durations in SECONDS (sized to the cue's segment + a
     # held last frame), not beats, so they build across the whole segment instead of looping.
-    'X29': ('Spiral and star build', frames(sc_spiral_build), [2.0, 1.8, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 2.5]),
+    'X29': ('Spiral and peppermints build', [sc_spiral_peppermints(i) for i in range(SP_BLOCKS * SP_RUN)], SP_SECS),
     'X30': ('Tree lights go out', frames(sc_tree_lights_out), [0.6] + [0.5] * 8 + [4.0]),
 }
 N = {

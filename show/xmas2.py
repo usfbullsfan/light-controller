@@ -200,7 +200,25 @@ def sc_chimney(t):
             put(f, x, y, WHITE)
     block(f, 13, 4, 14, 1, WHITE)                     # snow cap
     santa(f, 27, y=-4 + (t % 2))
+    mini_shred(f, t)
     return f
+
+
+def mini_shred(f, t):
+    """Small guitar in the left 13 columns, shredding: body flashes red/green, rainbow sparks fly off the neck."""
+    body = [" XXXXX ", "XXXXXXX", "XXXXXXX", "XXXXXXX", " XXXXX "]
+    spr(f, body, 0, 7, X=(RED, GREEN)[(t // 2) % 2] if t % 2 else GOLD)
+    for i in range(8):                                   # 2-px neck up to the headstock
+        x, y = 5 + i * 0.75, 8 - i
+        put(f, x, y, ORG); put(f, x + 1, y, ORG)
+    block(f, 11, 0, 2, 2, WHITE)
+    r = random.Random(200 + t)
+    for k in range(4):                                   # sparks
+        block(f, r.randrange(0, 4) + (k % 2) * 7, r.randrange(0, 5), 2, 2, RAINBOW[(t + k * 2) % len(RAINBOW)])
+    if t % 2 == 0:                                       # strum burst from the body
+        for a in range(5):
+            ang = -math.pi / 2 + (a - 2) * 0.55
+            put(f, 3 + 5 * math.cos(ang) * 1.2, 9 + 4 * math.sin(ang), WHITE)
 
 
 def sc_flash_hits(t):
@@ -520,4 +538,42 @@ def sc_tree_lights_out(t):
             for x in range(W):
                 if f[y][x] != K and rr.random() > keep:
                     f[y][x] = K
+    return f
+
+
+
+SP_BLOCKS = 6       # alternating 4-frame runs: spiral, peppermints, spiral, peppermints, spiral, peppermints
+SP_RUN = 4
+SP_SECS = [d for d in (0.8, 0.65, 0.55, 0.5, 0.45, 0.4) for _ in range(SP_RUN)]
+SP_SECS[-1] += 1.9  # hold the last frame past the next cue
+
+
+def peppermint(f, cx, cy, rot):
+    """Round red/white peppermint swirl (8 sectors) rotated by rot radians."""
+    for y in range(H):
+        for x in range(W):
+            dx, dy = (x - cx) / 1.25, y - cy
+            r = math.hypot(dx, dy)
+            if r <= 4.8:
+                sec = int(((math.atan2(dy, dx) + rot) % (2 * math.pi)) / (math.pi / 4))
+                f[y][x] = WHITE if r < 1.2 else (RED if sec % 2 == 0 else WHITE)
+
+
+def sc_spiral_peppermints(i):
+    """24 frames: a MOVING candy-cane spiral alternating with three rolling peppermints, every run faster
+    (frame times in SP_SECS), building momentum into the next section."""
+    block_ = i // SP_RUN
+    f = blank()
+    if block_ % 2 == 0:
+        for y in range(H):
+            for x in range(W):
+                v = (x + y - i * 2) % 10
+                f[y][x] = RED if v < 4 else (WHITE if v < 7 else K)
+        return f
+    shift = i * 2                                       # roll left-to-right, spinning as they roll
+    for k in range(3):
+        cx = (k * 13.3 + 6.5 + shift) % 40
+        peppermint(f, cx, 5.5, -shift / 6.0 + k)
+        if cx > 34:                                     # wrap: draw the part coming back in on the left
+            peppermint(f, cx - 40, 5.5, -shift / 6.0 + k)
     return f
