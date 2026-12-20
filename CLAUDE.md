@@ -35,6 +35,13 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
   sandbox 630-920 ms; measure from the mini PC before tuning LEAD.
 - Unknown: whether the Govee app plays uploaded GIFs at the GIF's own frame timing or its own speed.
 
+## Full show (added 2026-12-20)
+Phone page "Play full show": the browser plays `data/intro.m4a` (announcer; local only, never committed: the repo is
+public and the bed is from a commercial track), the net shows the opening pageant (DIY scene "I1"), then one countdown;
+Michael presses play on his Apple Music playlist's first song on green and every song follows by track duration
+(`duration_s` in beats.json) + `gap_s`. Order + gap: `data/fullshow.json` (saved from the page; default
+`data/fullshow.default.json`). Cues are re-thinned across song boundaries (<=9/min, each song's first cue kept).
+
 ## Step 1 (do this first): probe the real device
 `python3 -m netshow.probe` (LAN Control must be ON for the net in the Govee app; this host must be on the same L2/VLAN,
 UDP 4001/4002/4003; multicast 239.255.255.250 must not be blocked by UniFi).

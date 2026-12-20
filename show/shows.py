@@ -4,6 +4,7 @@ from xmas2 import *
 import nutrocker2 as n2
 import parade as pd
 import cancan as cc
+import intro as it
 
 X = {
     'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
@@ -96,7 +97,9 @@ K = {
     'K17': ('Takeout', [cc.sc_takeout(t) for t in range(2)], 1),
     'K18': ('Fa la la then curtain', [cc.falala_curtain(i) for i in range(17)], cc.FALALA_CURTAIN_SECS),
 }
-ALL = {**N, **X, **P, **K}
+# Opening pageant for the full show, timed to the announcer intro (data/intro.m4a)
+I = {'I01': ('Light show opening', [it.intro_frame(i) for i in range(it.INTRO_FRAMES)], it.INTRO_SECS)}
+ALL = {**N, **X, **P, **K, **I}
 
 NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
             (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),

@@ -6,3 +6,5 @@ data/audio_offsets.json
 data/govee_api_key
 data/cloud_cache.json
 data/cloud_lead
+data/intro.m4a
+data/fullshow.json

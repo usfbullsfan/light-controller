@@ -1,0 +1,11 @@
+{
+ "order": [
+  "deck",
+  "wizards",
+  "cancan",
+  "madrussian",
+  "nutrocker"
+ ],
+ "gap_s": 0.0,
+ "intro_s": 25.25
+}

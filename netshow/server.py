@@ -11,9 +11,18 @@ import shows
 PAGE = """<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Light show</title><style>
 body{margin:0;font:17px system-ui;background:#0c1a14;color:#f3f1ea;padding:16px}
-h1{font-size:26px;margin:0 0 12px}button{font:inherit;width:100%;min-height:64px;margin:6px 0;border:0;border-radius:14px;background:#13261d;color:inherit}
+h1{font-size:26px;margin:0 0 12px}h2{font-size:20px;margin:18px 0 6px}button{font:inherit;width:100%;min-height:64px;margin:6px 0;border:0;border-radius:14px;background:#13261d;color:inherit}
 .go{background:#e5262f;font-weight:700}.row{display:flex;gap:8px}.row button{min-height:52px}#st{color:#ffb21a;margin:10px 0;min-height:44px}
 </style></head><body><h1>Light show</h1>
+<h2>Full show</h2>
+<p>Order (matches your Apple Music playlist): <span id=ord></span></p>
+<div id=ordedit></div>
+<audio id=intro src="/intro.m4a" preload="auto"></audio>
+<button class=go onclick="full()">Play full show (intro, then countdown)</button>
+<button onclick="api('full')">Full show without the intro</button>
+<p>Stay on this page while the announcer plays. Then switch to Apple Music with the playlist paused at the very start
+of its first song, and press play when the net turns green. The songs follow on by themselves.</p>
+<h2>One song</h2>
 <p>In Apple Music, have the song paused at 0:00 (the very start). Tap a show, then switch to Apple Music. The net blinks red/white (get ready), then <b>yellow-white-yellow</b> (3-2-1), then turns <b>solid green</b>: press play on the green. The net stays green through the silent lead-in until the first note.</p>
 SHOWBUTTONS
 <button onclick="api('stop')">Stop</button>
@@ -23,6 +32,14 @@ SHOWBUTTONS
 <button onclick="api('nudge?d=0.1')">+0.1</button><button onclick="api('nudge?d=0.25')">+0.25 s</button></div>
 <button onclick="api('save')">Keep this timing for next time</button>
 <script>
+let started=false;
+async function full(){started=false;try{intro.currentTime=0;await intro.play();}catch(e){st.textContent='Intro audio did not play ('+e.name+'): starting without it';api('full');}}
+intro.addEventListener('playing',()=>{if(!started){started=true;api('full_intro');}});
+const TITLES=TITLEMAP;
+async function loadOrder(){const o=await (await fetch('/api/order')).json();ord.textContent=o.map((k,i)=>`${i+1}. ${TITLES[k]}`).join('  ');
+ ordedit.innerHTML=o.map((k,i)=>i?`<button style="min-height:40px" onclick="up(${i})">Move up: ${TITLES[k]}</button>`:'').join('');window._o=o;}
+async function up(i){const o=window._o.slice();[o[i-1],o[i]]=[o[i],o[i-1]];await fetch('/api/order?keys='+o.join(','),{method:'POST'});loadOrder();}
+loadOrder();
 async function api(p){try{const r=await fetch('/api/'+p,{method:'POST'});show(await r.json())}catch(e){st.textContent='No connection to the mini PC'}}
 function show(s){st.textContent=(s.running?`${s.running} · ${s.t}s · ${s.scene} · nudge ${s.nudge}`:'Idle')+(s.missing&&s.missing.length?` · not uploaded: ${s.missing.join(', ')}`:'')}
 setInterval(async()=>{try{show(await (await fetch('/api/status')).json())}catch(e){}},1000)
@@ -43,7 +60,9 @@ def main():
     else:
         player = Player(NullSender() if a.dry_run else Sender(layout), layout); print("Mode: live LAN stream")
     buttons = "".join(f'<button class=go onclick="api(\'start?show={k}\')">{v["title"]}</button>' for k, v in shows.SHOWS.items())
-    page = PAGE.replace("SHOWBUTTONS", buttons).encode()
+    titles = json.dumps({k: v["title"] for k, v in shows.SHOWS.items()})
+    page = PAGE.replace("SHOWBUTTONS", buttons).replace("TITLEMAP", titles).encode()
+    intro_path = os.path.join(HERE, "data", "intro.m4a")
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *x): pass
@@ -52,9 +71,29 @@ def main():
             b = json.dumps(obj).encode(); self.send_response(200)
             self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
+        def _intro(self):
+            """Serve data/intro.m4a with Range support (iPhone Safari needs it to play audio)."""
+            if not os.path.exists(intro_path):
+                self.send_response(404); self.end_headers(); return
+            data = open(intro_path, "rb").read(); n = len(data)
+            rng = self.headers.get("Range")
+            if rng and rng.startswith("bytes="):
+                a, _, b = rng[6:].partition("-")
+                a = int(a or 0); b = int(b) if b else n - 1; b = min(b, n - 1)
+                self.send_response(206); self.send_header("Content-Range", f"bytes {a}-{b}/{n}"); chunk = data[a:b + 1]
+            else:
+                self.send_response(200); chunk = data
+            self.send_header("Content-Type", "audio/mp4"); self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(len(chunk))); self.end_headers(); self.wfile.write(chunk)
+
         def do_GET(self):
             if self.path.startswith("/api/status"):
                 return self._json(player.status())
+            if self.path.startswith("/api/order"):
+                from netshow.scene_player import fullshow_cfg
+                return self._json(fullshow_cfg()["order"])
+            if self.path.startswith("/intro.m4a"):
+                return self._intro()
             self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(page)
 
         def do_POST(self):
@@ -68,6 +107,13 @@ def main():
                 player.nudge(float(q.get("d", 0)))
             elif u.path == "/api/save":
                 player.save_nudge()
+            elif u.path == "/api/full" and hasattr(player, "start_full"):
+                player.start_full()
+            elif u.path == "/api/full_intro" and hasattr(player, "start_intro"):
+                player.start_intro()
+            elif u.path == "/api/order":
+                from netshow.scene_player import save_order
+                return self._json(save_order(q.get("keys", "").split(","))["order"])
             self._json(player.status())
 
     print(f"Light show remote on http://0.0.0.0:{a.port}  (dry-run={a.dry_run})")
