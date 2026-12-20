@@ -1,9 +1,9 @@
 """Plan B player: countdown with local solid colours, then switch uploaded DIY scenes via the cloud on cue.
 
-Countdown on the net (LAN, instant, no rate limit): red, blue, yellow (3-2-1), green = press play, then dark:
-  red/white alternating (1 s each) = get ready; YELLOW, white, YELLOW = 3-2-1; solid GREEN = press play.
-Length: data/countdown_s (seconds, min 3). t = 0 is the green.
-Test it alone: python3 -m netshow.scene_player test Each cue's switch is sent LEAD seconds early to absorb cloud latency.
+Countdown on the net (LAN, instant, no rate limit): red, blue, yellow (3-2-1), green = press play, then dark until
+the show starts. Length: data/countdown_s (seconds, min 3). t = 0 is the green.
+Test it alone: python3 -m netshow.scene_player test
+Each cue's switch is sent LEAD seconds early to absorb cloud latency.
 Cues are thinned so no 60 s window has more than MAX_PER_MIN switches (Govee allows 10/min/device).
 """
 import threading, time
