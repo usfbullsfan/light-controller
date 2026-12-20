@@ -32,7 +32,11 @@ setInterval(async()=>{try{show(await (await fetch('/api/status')).json())}catch(
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=8765); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    layout = json.load(open(os.path.join(HERE, "data", "layout.json"))) if not a.dry_run else {}
+    try:
+        layout = json.load(open(os.path.join(HERE, "data", "layout.json")))
+    except FileNotFoundError:
+        layout = {}
+        print("No data/layout.json yet (run the probe); using defaults.")
     player = Player(NullSender() if a.dry_run else Sender(layout), layout)
     buttons = "".join(f'<button class=go onclick="api(\'start?show={k}\')">{v["title"]}</button>' for k, v in shows.SHOWS.items())
     page = PAGE.replace("SHOWBUTTONS", buttons).encode()

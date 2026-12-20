@@ -1,13 +1,15 @@
 """Find out whether (and how) the H6811 accepts live streaming. Run on the mini PC:
 
-    python3 -m netshow.probe                 # discover + run all steps
-    python3 -m netshow.probe --ip 10.5.x.y   # skip discovery
+    python3 -m netshow.probe                 # uses the remembered net IP
+    python3 -m netshow.probe --ip 10.5.x.y   # set/remember a new IP
+    python3 -m netshow.probe --discover      # multicast scan (same VLAN only)
 
 Watch the net and answer the prompts. Results go to data/layout.json for the player.
 Prereq: LAN Control switched ON for the net in the Govee Home app.
 """
 import argparse, json, os, time
 from netshow.govee_lan import Govee, discover
+from netshow.config import resolve_ip
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAINBOW = [(255, 0, 0), (255, 120, 0), (255, 220, 0), (0, 200, 0), (0, 200, 255), (0, 60, 255), (160, 0, 255), (255, 0, 160)]
@@ -24,8 +26,8 @@ def hold(g, colors, secs=4, **kw):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--ip"); a = ap.parse_args()
-    ip = a.ip
+    ap = argparse.ArgumentParser(); ap.add_argument("--ip"); ap.add_argument("--discover", action="store_true"); a = ap.parse_args()
+    ip = None if a.discover else resolve_ip(a.ip)
     if not ip:
         devs = discover()
         for d in devs:
@@ -34,7 +36,7 @@ def main():
         if not nets:
             print("No H681x found. Is LAN Control on, and is this machine on the same network/VLAN as the net?")
             return
-        ip = nets[0]["ip"]
+        ip = resolve_ip(nets[0]["ip"])
     g = Govee(ip)
     print("status:", g.status())
     g.on(True); g.brightness(100); time.sleep(0.5)

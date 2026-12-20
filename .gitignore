@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+data/device.json
+data/layout.json
+data/audio_offsets.json

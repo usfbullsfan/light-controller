@@ -12,6 +12,7 @@ layout.json keys used:
 If max_colors < 480 the grid is downsampled: each slot shows the average of its block of pixels.
 """
 from netshow.govee_lan import Govee
+from netshow.config import resolve_ip
 
 W, H = 40, 12
 
@@ -34,7 +35,7 @@ def slot_cells(order, n):
 
 class Sender:
     def __init__(self, layout):
-        self.g = Govee(layout["ip"])
+        self.g = Govee(layout.get("ip") or resolve_ip())
         self.n = int(layout.get("max_colors") or 40)
         self.size16 = bool(layout.get("size16"))
         self.map = slot_cells(layout.get("order", "columns_lr_bt"), self.n)

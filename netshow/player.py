@@ -52,7 +52,8 @@ def play_frame():
 class Player:
     def __init__(self, sender, layout):
         self.sender, self.layout = sender, layout
-        self.offsets = self._load(os.path.join(HERE, "data", "audio_offsets.json"), {})
+        self.offsets = self._load(os.path.join(HERE, "data", "audio_offsets.json"), None) or \
+            self._load(os.path.join(HERE, "data", "audio_offsets.default.json"), {})
         self.lock = threading.Lock()
         self.running = None; self.t0 = None; self.nudge_s = 0.0; self.stop_ev = threading.Event()
 

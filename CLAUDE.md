@@ -11,7 +11,7 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
 2. He cues the song in Apple Music and pauses it, then taps a show.
 3. The net counts down 5-4-3-2-1 (1 s each) then shows a green ▶. He presses play on the ▶. t = 0 is the ▶.
 4. Cue times in `data/final_cues.json` are **music time = seconds from the first note** (not from file start).
-   Per-show lag (tap to first note) lives in `data/audio_offsets.json`; the page has live ±nudge and "keep this timing".
+   Per-show lag (tap to first note) lives in `data/audio_offsets.json` (local; default in audio_offsets.default.json); the page has live ±nudge and "keep this timing".
 
 ## Status
 - Scenes, cues and timing were built and reviewed with Michael against preview videos (Nutrocker reviewed closely; Wizards
@@ -56,3 +56,8 @@ Switch uploaded DIY scenes on cue instead of streaming:
 Changes are designed in a Claude chat with Michael (previews reviewed there), committed and pushed to
 `usfbullsfan/light-controller`, then pulled on the mini PC. `tools/` holds the analysis/preview scripts;
 `data/analysis/beats.json` holds the beat grids (file time; subtract lead_in_s for music time).
+
+## Local (untracked) files on the mini PC
+`data/device.json` (remembered net IP, set by any tool's `--ip`; shipped default `data/device.default.json` = 10.5.10.168),
+`data/layout.json` (probe results), `data/audio_offsets.json` (saved timing). `./update` never touches these.
+The net (10.5.10.168) is on a different VLAN from the mini PC: multicast discovery won't work, direct UDP does.
