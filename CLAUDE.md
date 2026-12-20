@@ -27,8 +27,9 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
   Server auto-selects plan B when layout.json has "stream": false, or with `--scenes`.
 - Needs: Govee API key in `data/govee_api_key` (gitignored; done on the mini PC). DIY scenes uploaded per show, one Govee
   group per song, each titled exactly with its upload name from `data/upload_names.json` (internal scene code -> title):
-  Nutrocker = "N1".."N18", Santa show = "S1".."S17", Christmas Eve = "C1".."C18", numbered by
-  first appearance. Verified: the API returns only {name, value} per DIY scene, no group, so titles must be unique. Matching ignores case/spaces/leading zeros (N1 == N01).
+  Nutrocker = "N1".."N18", Santa show (Wizards) = "S1".."S14", Christmas Eve (Mad Russian) = "C1".."C11",
+  Deck the Halls = "D1".."D15", Christmas Can-Can = "K1".."K15", numbered by first appearance; a scene already uploaded
+  for another show is reused by its existing title (e.g. the Santa show plays N2/N6/N8/N9). Verified: the API returns only {name, value} per DIY scene, no group, so titles must be unique. Matching ignores case/spaces/leading zeros (N1 == N01).
   H6811 advertises DIY scenes as type devices.capabilities.dynamic_scene / instance diyScene; set_diy uses what's advertised. `python3 -m netshow.cloud check` reports what's missing.
 - Verified 2026-12-20: API lists the H6811's DIY scenes and switches them (code 200). Round trip from Michael's Mac
   sandbox 630-920 ms; measure from the mini PC before tuning LEAD.

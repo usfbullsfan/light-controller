@@ -2,6 +2,8 @@
 import json
 from xmas2 import *
 import nutrocker2 as n2
+import parade as pd
+import cancan as cc
 
 X = {
     'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
@@ -55,7 +57,43 @@ N = {
     'N18': ('Nutcracker at piano', frames(sc_nutcracker_piano), 1),
     'N19': ('Grand finale', frames(sc_grand_finale), 1),
 }
-ALL = {**N, **X}
+# Deck the Halls (Mannheim Steamroller): Electrical Parade floats. Beat 0.3715 s (161.5 BPM).
+P = {
+    'P01': ('Parade lights on', frames(pd.sc_parade_lights_on), [1.04] * 9 + [3.0]),
+    'P02': ('Christmas train', frames(pd.sc_train), 1),
+    'P03': ('Tree float', frames(pd.sc_tree_float), 1),
+    'P04': ('Toy soldiers in lights', frames(pd.sc_soldiers_lit), 1),
+    'P05': ('Snowman float', frames(pd.sc_snowman_float), 1),
+    'P06': ('Bells float', frames(pd.sc_bells_float), 1),
+    'P07': ('Gingerbread house float', frames(pd.sc_gingerbread_house), 1),
+    'P08': ('Sea serpent', frames(pd.sc_sea_serpent), 0.5),
+    'P09': ('Sleigh float', frames(pd.sc_sleigh_float), 1),
+    'P10': ('Carousel', frames(pd.sc_carousel), 1),
+    'P11': ('Presents float', frames(pd.sc_presents_float), 1),
+    'P12': ('Reindeer in lights', frames(pd.sc_reindeer_lit), 1),
+    'P13': ('Star float', frames(pd.sc_star_float), 1),
+    'P14': ('Parade finale', frames(pd.sc_parade_finale), 0.5),
+    'P15': ('Parade lights out', frames(pd.sc_parade_lights_out), [0.7] * 9 + [4.0]),
+}
+# Christmas Can-Can (Straight No Chaser). Beat 0.395 s (152 BPM). K09 frame times follow the sung words.
+K = {
+    'K01': ('Harmony notes', frames(cc.sc_harmony_notes), 2),
+    'K02': ('Christmas cheer', frames(cc.sc_christmas_cheer), 1),
+    'K03': ('Shopping bags', frames(cc.sc_shopping_bags), 1),
+    'K04': ('Radio on repeat', frames(cc.sc_radio_repeat), 1),
+    'K05': ('October trees', frames(cc.sc_october_trees), 1),
+    'K06': ('Mall rush', frames(cc.sc_mall_rush), 1),
+    'K07': ('Eggnog cheers', frames(cc.sc_eggnog), 1),
+    'K08': ('Kick line', frames(cc.sc_kick_line), 1),
+    'K09': ('Tree lights presents', [cc.sc_all_you_need(t) for t in range(7)], [1.41, 0.67, 0.96, 0.52, 0.5, 0.97, 3.0]),
+    'K10': ('Christmas sweater', frames(cc.sc_ugly_sweater), 0.5),
+    'K11': ('Kick line finale', frames(cc.sc_kick_line_finale), 0.5),
+    'K12': ('Dreidel', frames(cc.sc_dreidel), 0.5),
+    'K13': ('Singers', frames(cc.sc_singers), 1),
+    'K14': ('Menorah lighting', frames(cc.sc_menorah_lighting), [0.4] + [0.6] * 8 + [2.0]),
+    'K15': ('Holiday trio', frames(cc.sc_holiday_trio), 2),
+}
+ALL = {**N, **X, **P, **K}
 
 NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
             (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),
@@ -75,6 +113,8 @@ SHOWS = {
     'nutrocker': dict(title='Nutrocker', song='nutrocker', cues=NUT_CUES, bar=1.30),
     'wizards': dict(title='Wizards in Winter (Santa show)', song='wizards_in_winter', cues=WIZ_CUES, bar=4 * 0.395),
     'madrussian': dict(title="A Mad Russian's Christmas (Christmas Eve show)", song='mad_russian', cues=RUS_CUES, bar=4 * 0.441),
+    'deck': dict(title='Deck the Halls (parade)', song='deck_the_halls_mannheim', cues=[], bar=4 * 0.3715),
+    'cancan': dict(title='Christmas Can-Can', song='christmas_can-can', cues=[], bar=4 * 0.395),
 }
 
 
@@ -86,7 +126,7 @@ def scenes_for(key):
     return {c: ALL[c] for c in sorted(codes)}
 
 
-BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441}
+BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395}
 
 
 
@@ -95,7 +135,7 @@ def frame_secs(code):
     name, frs, bpf = ALL[code]
     if isinstance(bpf, list):
         return list(bpf)
-    beat = BEAT['nutrocker'] if code.startswith('N') else (0.395 + 0.441) / 2   # shared X scenes: average beat
+    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
     return [beat * bpf] * len(frs)
 
 

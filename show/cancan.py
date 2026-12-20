@@ -1,0 +1,309 @@
+"""Christmas Can-Can (Straight No Chaser): scenes that follow what the lyrics are about (shopping, the same songs on
+repeat, decorations in October, the mall, eggnog, the kick line, the tree/lights/presents list, Christmas sweaters,
+the dreidel, Hanukkah and Kwanzaa), plus one generic group of singers (not likenesses of anyone)."""
+from xmas2 import *
+from parade import big_tree, chase, mask_of, lit, CHASE
+import nutrocker2 as n2
+
+NOTE_COLS = [RED, GREEN, GOLD, WHITE, CYAN]
+
+
+def sc_harmony_notes(t):
+    """A cappella intro: notes drifting up, a few twinkles."""
+    f = blank()
+    r = random.Random(3)
+    for k in range(6):
+        x = 1 + k * 7 + r.randrange(2)
+        y = 11 - ((t + k * 3) % 10) * 1.2
+        n2.bignote(f, x, y, NOTE_COLS[k % len(NOTE_COLS)])
+    for k in range(5):
+        if (t + k) % 3 == 0:
+            put(f, r.randrange(W), r.randrange(H), WHITE)
+    return f
+
+
+def sc_christmas_cheer(t):
+    f = blank()
+    big_tree(f, 19, t)
+    for k, (x0, dirx) in enumerate(((13, -1), (25, 1))):
+        p = (t + k * 5) % 10
+        n2.bignote(f, x0 + dirx * p * 1.3 - (4 if dirx < 0 else 0), 6 - p * 0.6, NOTE_COLS[(t // 2 + k) % 4])
+    return f
+
+
+BAG = ["  WWW  ", " W   W ", "XXXXXXX", "XXXXXXX", "XXWWWXX", "XXXXXXX", "XXXXXXX", "XXXXXXX"]
+
+
+def sc_shopping_bags(t):
+    f = blank()
+    for k, (x, c) in enumerate(((1, RED), (11, GREEN), (21, GOLD), (31, MAG))):
+        hop = 2 if (t + k) % 2 == 0 else 3
+        spr(f, BAG, x, hop + (1 if k % 2 else 0) - 1, X=c)
+    return f
+
+
+RADIO = ["    WWWWWWWWWWWWWWWW    ",
+         "    W              W    ",
+         "BBBBBBBBBBBBBBBBBBBBBBBB",
+         "BBBBBBBBBBBBBBBBBBBBBBBB",
+         "BBYYYYYBBWWWWWWBBYYYYYBB",
+         "BYYYYYYYBWWWWWWBYYYYYYYB",
+         "BYYYYYYYBBBBBBBBYYYYYYYB",
+         "BBYYYYYBBBBBBBBBBYYYYYBB",
+         "BBBBBBBBBBBBBBBBBBBBBBBB"]
+
+
+def sc_radio_repeat(t):
+    """The same songs on repeat: a boombox with pulsing speakers, notes pouring out both sides."""
+    f = blank()
+    pulse = t % 2 == 0
+    spr(f, RADIO, 8, 2, Y=(GOLD if pulse else RED))
+    if pulse:
+        for cx in (12, 27):
+            block(f, cx - 1, 6, 3, 2, WHITE)
+    for k, x in enumerate((2, 33)):
+        p = (t + k * 5) % 10
+        n2.bignote(f, x + (p * 0.3 if k else -p * 0.3), 7 - p * 0.8, NOTE_COLS[(k + t // 3) % 4])
+    # a little "repeat" arrow chasing around the tape window
+    loop = [(17, 6), (18, 6), (19, 6), (20, 6), (21, 6), (22, 6), (22, 7), (17, 7)]
+    put(f, *loop[t % len(loop)], RED)
+    return f
+
+
+C_ = [" XXXXX", "XXXXXX", "XX    ", "XX    ", "XX    ", "XX    ", "XXXXXX", " XXXXX"]
+T_ = ["XXXXXX", "XXXXXX", "  XX  ", "  XX  ", "  XX  ", "  XX  ", "  XX  ", "  XX  "]
+OCT = [O_, C_, T_]
+
+
+def plastic_tree(f, x):
+    spr(f, TREE, x, 0, Y=GOLD)
+    block(f, x + 3, 11, 5, 1, WHITE)                               # store shelf
+    spr(f, ["WW", "WW"], x + 9, 7, W=WHITE)                        # price tag
+
+
+def sc_october_trees(t):
+    """Christmas in October: OCT flashes (red/green, white outline) between plastic trees on store shelves."""
+    f = blank()
+    if t in (0, 1, 4, 5, 8):
+        word(f, OCT, 2, swap=t % 2)
+        return f
+    for x in (1, 14, 27):
+        plastic_tree(f, x)
+    return f
+
+
+CART = ["W          ",
+        " WWWWWWWWWW",
+        " W XYZXYZW ",
+        "  WXYZXYZW ",
+        "  WWWWWWWW ",
+        "  W     W  ",
+        " RR    RR  "]
+
+
+def sc_mall_rush(t):
+    """Shopping cart racing through the mall with speed lines and bags flying."""
+    f = blank()
+    x = -5 + t * 4.4
+    for k in range(4):                                             # speed lines behind the cart
+        block(f, x - 4 - k * 3, 4 + k * 2 % 6, 3, 1, WHITE if k % 2 else GOLD)
+    spr(f, CART, x, 3, X=RED, Y=GREEN, Z=GOLD)
+    for k in range(3):                                             # bags tumbling out
+        bx = x - 6 - k * 6
+        spr(f, ["XXX", "XXX"], bx, 1 + (t + k) % 3, X=[MAG, CYAN, GOLD][k])
+    return f
+
+
+MUG = [" WWWWWW  ", " YYYYYY  ", "XXXXXXXXX", "XXXXXX XX", "XXXXXX XX", "XXXXXXXX ", "XXXXXX   ", " XXXX    "]
+
+
+def sc_eggnog(t):
+    """Two mugs of eggnog clinking on the beat, with steam and a sparkle at the clink."""
+    f = blank()
+    clink = t % 2 == 0
+    gap = 0 if clink else 3
+    spr(f, MUG, 9 - gap, 3, X=RED, Y=GOLD)
+    spr(f, [r[::-1] for r in MUG], 22 + gap, 3, X=GREEN, Y=GOLD)
+    if clink:
+        burst(f, 19.5, 3, 3, WHITE, n=8, sx=1.4, sy=0.8)
+    for k, sx in enumerate((11 - gap, 27 + gap)):                  # steam
+        for i in range(3):
+            put(f, sx + ((i + t + k) % 2), 2 - i, WHITE)
+    return f
+
+
+def dancer(f, x, kick, skirt, y=0):
+    """Can-can dancer, 8 wide x 12 tall. kick = 'R', 'L' or None (both legs down)."""
+    spr(f, ["  SS  ", "  SS  ", " XXXX ", "  XX  ", "S XX S"], x + 1, y, S=SK, X=skirt)
+    spr(f, [" WWWWWW ", "XXXXXXXX"], x, y + 5, X=skirt)            # petticoat + skirt
+    if kick is None:
+        for lx in (2, 5):
+            block(f, x + lx, y + 7, 1, 4, SK)
+        return
+    stand = 2 if kick == 'R' else 5
+    block(f, x + stand, y + 7, 1, 5, SK)
+    hip, toe = (x + 5, y + 7), ((x + 9, y + 2) if kick == 'R' else (x - 2, y + 2))
+    hx = hip[0] if kick == 'R' else x + 2
+    line(f, hx, hip[1], toe[0], toe[1], SK); line(f, hx, hip[1] + 1, toe[0], toe[1] + 1, SK)   # 2-px thick leg
+    put(f, toe[0], toe[1] - 1 + 0, RED)                             # shoe
+    if kick == 'R':
+        spr(f, ["WWWW"], x + 3, y + 7, W=WHITE)                     # petticoat flips up
+    else:
+        spr(f, ["WWWW"], x + 1, y + 7, W=WHITE)
+
+
+
+def sc_kick_line(t):
+    f = blank()
+    for k, (x, c) in enumerate(((1, RED), (11, GREEN), (21, RED), (31, GREEN))):
+        ph = (t + (k % 2)) % 4
+        dancer(f, x, ['R', None, 'L', None][ph], c)
+    return f
+
+
+def sc_kick_line_finale(t):
+    """Faster, flashier kick line: all kick together, skirts change colour, spotlights flash between them."""
+    f = blank()
+    cols = [RED, GREEN, GOLD, MAG, CYAN]
+    for k, x in enumerate((1, 11, 21, 31)):
+        dancer(f, x, ['R', 'L'][t % 2] if t % 4 != 3 else None, cols[(k + t) % len(cols)])
+    if t % 2 == 0:
+        for sx in (9, 19, 29):
+            spr(f, [" W ", "WWW", " W "], sx, 0, W=GOLD)
+    return f
+
+
+# "All you need is a tree, some lights, a thousand presents ..." one-shot build, frame times in shows.py
+def sc_all_you_need(t):
+    f = blank()
+    if t >= 6:
+        snow(f, t, n=14, seed=4)
+    if t == 0:
+        for x, y in ((8, 3), (19, 5), (31, 2)):
+            put(f, x, y, WHITE)
+        return f
+    big_tree(f, 19, t, star=t >= 2, lights=t >= 2)
+    if t >= 3:
+        for k, (x, c) in enumerate(((4, RED), (30, GREEN), (9, GOLD))):
+            spr(f, ["XXXX", "XXXX", "XXXX"], x, 8, X=c)
+    if t >= 4:
+        for k, (x, c) in enumerate(((25, MAG), (34, BLUE), (0, CYAN))):
+            spr(f, ["XXXX", "XXXX", "XXXX"], x, 8, X=c)
+        spr(f, ["XXX", "XXX"], 5, 6, X=BLUE); spr(f, ["XXX", "XXX"], 31, 6, X=RED)
+    if t >= 5:
+        for x in (5, 31, 10, 26, 35, 1):
+            put(f, x + 1, 7 + (1 if x in (10, 26, 35, 1) else 0) - (0 if x in (5, 31) else 0), WHITE)  # bows
+    return f
+
+
+def sc_ugly_sweater(t):
+    """Christmas sweater knit: zigzag bands top and bottom, white snowflakes and green trees on red, scrolling."""
+    f = fill(RED)
+    for x in range(W):
+        for y in (0, 11):
+            f[y][x] = WHITE
+        put(f, x, 1, GREEN if (x + t) % 4 < 2 else RED)
+        put(f, x, 10, GREEN if (x - t) % 4 < 2 else RED)
+    for k in range(4):
+        cx = (k * 10 + t) % 40
+        if k % 2 == 0:
+            for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1), (-2, -2), (2, 2), (-2, 2), (2, -2)):
+                put(f, (cx + dx) % 40, 5.5 + dy, WHITE)
+        else:
+            spr(f, ["  G  ", " GGG ", "GGGGG", "  W  "], (cx - 2) % 40, 3, G=GREEN, W=WHITE)
+            spr(f, ["  G  ", " GGG ", "GGGGG", "  W  "], (cx - 2) % 40 - 40, 3, G=GREEN, W=WHITE)
+    return f
+
+
+DREIDEL = ["    WW    ", "    WW    ", " XXXXXXXX ", " XXXXXXXX ", " XXXXXXXX ", " XXXXXXXX ",
+           "  XXXXXX  ", "   XXXX   ", "    XX    "]
+
+
+def sc_dreidel(t):
+    """Spinning dreidel: a white stripe sweeps round the body, it wobbles, sparkles fly off."""
+    f = blank()
+    wob = [-1, 0, 1, 0][t % 4]
+    x0 = 15 + wob
+    spr(f, DREIDEL, x0, 1, X=BLUE)
+    sx = x0 + 2 + (t * 2) % 7
+    for y in range(3, 7):
+        put(f, sx, y, WHITE); put(f, sx + 1, y, WHITE)
+    r = random.Random(t)
+    for _ in range(4):
+        put(f, r.choice([r.randrange(2, 12), r.randrange(28, 38)]), r.randrange(1, 10), [WHITE, CYAN, GOLD][r.randrange(3)])
+    return f
+
+
+def singers(f, t):
+    for k in range(7):
+        x = 2 + k * 5.5
+        bob = (t + k) % 2
+        spr(f, ["SS", "SS"], x, 4 + bob, S=SK)
+        spr(f, ["WXW", "WWW", "WWW", "WWW"], x - 0.5, 6 + bob, X=[RED, GREEN][k % 2])
+
+
+def sc_singers(t):
+    """The one appearance of a generic a cappella group: seven singers in white shirts and bow ties swaying,
+    notes rising above them."""
+    f = blank()
+    singers(f, t)
+    for k in range(3):
+        p = (t + k * 3) % 9
+        if p < 6:
+            n2.bignote(f, 5 + k * 13, 3 - p * 0.5, NOTE_COLS[(k + t) % 4])
+    return f
+
+
+MEN_X = (3, 7, 11, 15, 23, 27, 31, 35)
+
+
+def menorah(f, lit_n, t, x0=0, small=False):
+    """9-branch menorah. lit_n: 0 = none, 1 = shamash, 2..9 = shamash + candles (left to right)."""
+    block(f, x0 + 3, 8, 34, 1, GOLD)
+    block(f, x0 + 19, 8, 2, 3, GOLD); block(f, x0 + 15, 11, 10, 1, GOLD)
+    for x in MEN_X:
+        block(f, x0 + x, 4, 2, 4, WHITE if x < 20 else WHITE)
+    block(f, x0 + 19, 2, 2, 6, WHITE)                                # shamash, raised
+    flames = [(19, 0)] + [(x, 2) for x in MEN_X]
+    for i in range(min(lit_n, 9)):
+        fx, fy = flames[i]
+        put(f, x0 + fx, fy + (t % 2 == 0 and i % 2), GOLD); put(f, x0 + fx + 1, fy + 1, ORG)
+        put(f, x0 + fx, fy + 1, GOLD); put(f, x0 + fx + 1, fy + (t % 2), GOLD)
+
+
+def sc_menorah_lighting(t):
+    """Hanukkah: shamash, then the eight candles light one by one (timed in shows.py)."""
+    f = blank()
+    menorah(f, t, t)
+    return f
+
+
+def kinara(f, t, x0=0):
+    block(f, x0 + 4, 9, 32, 2, DEER)
+    for i, c in enumerate((RED, RED, RED, None, GREEN, GREEN, GREEN)):
+        x = x0 + 6 + i * 4 + (1 if i > 3 else 0) - (1 if i < 3 else 0)
+        if c is None:                                                 # the black candle: white rim, dark centre
+            block(f, x - 1, 3, 3, 6, WHITE); block(f, x, 4, 1, 4, K)
+        else:
+            block(f, x, 4, 2, 5, c)
+        put(f, x, 2 + (t + i) % 2, GOLD); put(f, x + (1 if c else 0), 3, ORG)
+
+
+def sc_holiday_trio(t):
+    """Merry Christmas, Happy Hanukkah, Happy Kwanzaa: tree, menorah, kinara in turn, then all flash."""
+    f = blank()
+    k = t % 3 if t < 9 else 3
+    if k == 0:
+        big_tree(f, 19, t)
+    elif k == 1:
+        menorah(f, 9, t)
+    elif k == 2:
+        kinara(f, t)
+    else:
+        big_tree(f, 19, t); border_flash(f, t)
+    return f
+
+
+def border_flash(f, t):
+    for x in range(W):
+        put(f, x, 0, [RED, GREEN, GOLD][(x + t) % 3]); put(f, x, 11, [RED, GREEN, GOLD][(x - t) % 3])

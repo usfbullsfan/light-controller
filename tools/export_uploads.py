@@ -19,7 +19,7 @@ def save(code, path):
     ims[0].save(path, save_all=True, append_images=ims[1:], duration=delays(frame_secs(code)), loop=0, disposal=1)
 
 key, out = sys.argv[1], sys.argv[2]
-prefix = {'nutrocker': 'N', 'wizards': 'S', 'madrussian': 'C'}[key]
+prefix = {'nutrocker': 'N', 'wizards': 'S', 'madrussian': 'C', 'deck': 'D', 'cancan': 'K'}[key]
 names = json.load(open(os.path.join(HERE, 'data', 'upload_names.json')))[key]
 os.makedirs(out, exist_ok=True)
 for code, title in sorted(names.items(), key=lambda kv: int(kv[1][1:])):

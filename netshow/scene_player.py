@@ -23,7 +23,7 @@ def lead():
     except Exception:
         return LEAD
 MAX_PER_MIN = 8
-MAX_PER_MIN_SHOW = {'wizards': 9}  # Govee allows 10/min; the Santa show needs 9 in one stretch
+MAX_PER_MIN_SHOW = {'wizards': 9, 'cancan': 9, 'deck': 9}  # Govee allows 10/min; these shows need 9 in one stretch
 RED, WHITE, YELLOW, GO = (255, 0, 0), (255, 255, 255), (255, 200, 0), (0, 255, 0)
 COUNTDOWN_S = 10
 
