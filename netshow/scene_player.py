@@ -72,6 +72,18 @@ def thin(cues, max_per_min=MAX_PER_MIN, keep=()):
     return cues
 
 
+FIRST_AFTER_GREEN = 1.0   # s: the first scene comes on right after play is pressed, not after the silent lead-in
+
+
+def _first_on_play(sched, track_start):
+    """Bring each song's first scene forward to just after its track starts (the green is visible for a moment so
+    you know when to press play); every later cue keeps its timing to the music."""
+    if sched:
+        at, *rest = sched[0]
+        sched[0] = (min(at, track_start + FIRST_AFTER_GREEN), *rest)
+    return sched
+
+
 def fullshow_cfg():
     """Song order etc. for the full show: data/fullshow.json (saved from the phone page) or the shipped default."""
     import json, os
@@ -162,6 +174,7 @@ class ScenePlayer:
         self.full = False; self.show_now = key; self.show_start = 0.0
         self.running = key; self.nudge_s = 0.0; self.current = None; self.off = self.offset(key)
         sched = [(t + self.off, key, 0.0, self.off, c, v) for t, c, v in vals]
+        sched = _first_on_play(sched, 0.0)
         self._go(sched)
 
     def start_full(self, order=None):
@@ -176,7 +189,7 @@ class ScenePlayer:
         sched, ts = [], 0.0
         for key in order:
             off = self.offset(key)
-            sched += [(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)]
+            sched += _first_on_play([(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)], ts)
             ts += beats[shows.SHOWS[key]["song"]]["duration_s"] + float(cfg.get("gap_s", 0.0))
         # across song boundaries too: stay within Govee's per-minute limit (never drop a song's first cue)
         firsts = {round(min(x[0] for x in sched if x[1] == k), 1) for k in order}
