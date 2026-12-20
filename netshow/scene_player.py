@@ -1,7 +1,9 @@
 """Plan B player: countdown with local solid colours, then switch uploaded DIY scenes via the cloud on cue.
 
-Countdown (LAN, instant, no rate limit): 5 red, 4 white, 3 red, 2 white, 1 red, then solid GREEN = press play.
-t = 0 is the green. Each cue's switch is sent LEAD seconds early to absorb cloud latency.
+Countdown on the net (LAN, instant, no rate limit), default 10 s so there is time to switch to Apple Music:
+  red/white alternating (1 s each) = get ready; YELLOW, white, YELLOW = 3-2-1; solid GREEN = press play.
+Length: data/countdown_s (seconds, min 3). t = 0 is the green.
+Test it alone: python3 -m netshow.scene_player test Each cue's switch is sent LEAD seconds early to absorb cloud latency.
 Cues are thinned so no 60 s window has more than MAX_PER_MIN switches (Govee allows 10/min/device).
 """
 import threading, time
@@ -21,8 +23,20 @@ def lead():
     except Exception:
         return LEAD
 MAX_PER_MIN = 8
-COUNT = [(255, 0, 0), (255, 255, 255), (255, 0, 0), (255, 255, 255), (255, 0, 0)]  # 5..1
-GO = (0, 255, 0)
+RED, WHITE, YELLOW, GO = (255, 0, 0), (255, 255, 255), (255, 200, 0), (0, 255, 0)
+COUNTDOWN_S = 10
+
+
+def countdown_colors():
+    import os
+    from netshow.config import DATA
+    try:
+        n = int(float(open(os.path.join(DATA, "countdown_s")).read().strip()))
+    except Exception:
+        n = COUNTDOWN_S
+    n = max(3, n)
+    ready = [RED if k % 2 == 0 else WHITE for k in range(n - 3)]
+    return ready + [YELLOW, WHITE, YELLOW]
 
 
 def protected(key):
@@ -82,7 +96,8 @@ class ScenePlayer:
         vals = [(t, names[c], cloud.value_by_name(names[c])) for t, c in cues]  # shown/uploaded name, e.g. N06
         self.missing = sorted({c for _, c, v in vals if v is None})
         self.running = key; self.nudge_s = 0.0; self.current = None
-        self.t0 = time.monotonic() + len(COUNT)
+        self.count = countdown_colors()
+        self.t0 = time.monotonic() + len(self.count)
         self.stop_ev.clear()
         threading.Thread(target=self._run, args=(vals,), daemon=True).start()
 
@@ -105,24 +120,48 @@ class ScenePlayer:
                 print("switch failed", code, e, flush=True)
         threading.Thread(target=go, daemon=True).start()
 
+    def _lan(self, fn, *a):
+        """UDP can drop (esp. cross-VLAN): send every countdown command twice."""
+        fn(*a); time.sleep(0.05); fn(*a)
+
     def _run(self, vals):
-        g = self.g; g.wake(); g.keepalive(); g.on(True); g.brightness(100)
+        g = self.g
         threading.Thread(target=cloud.warm, daemon=True).start()  # open the HTTPS connection during the countdown
-        LEAD_S = lead()
-        for k, col in enumerate(COUNT):
-            if not self._at(-len(COUNT) + k):
+        g.wake(); g.keepalive()
+        self._lan(g.on, True); self._lan(g.brightness, 100)
+        LEAD_S = lead(); n = len(self.count)
+        print(f"countdown {n} s on {g.ip}", flush=True)
+        for k, col in enumerate(self.count):
+            if not self._at(-n + k):
                 break
-            g.color(*col)
+            self._lan(g.color, *col)
         if self._at(0):
-            g.color(*GO)
+            self._lan(g.color, *GO)
         for t, code, v in vals:
             if not self._at(t + self.nudge_s - LEAD_S):
                 break
             self.current = code
             if v is not None:
                 self._send(code, v)
-        self._at(vals[-1][0] + 20)
+        if vals:
+            self._at(vals[-1][0] + 20)
         g.stop_keepalive(); self.running = None
 
     def stop(self):
         self.stop_ev.set(); time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    # python3 -m netshow.scene_player test  -> puts a DIY scene on first (like a previous show would), then
+    # runs only the countdown, so you can watch the net and confirm LAN colours override a DIY scene.
+    import sys
+    if sys.argv[1:2] == ["test"]:
+        p = ScenePlayer()
+        v = cloud.value_by_name("N1")
+        if v is not None:
+            print("cloud: switching to N1 first"); cloud.set_diy(v); time.sleep(4)
+        p.count = countdown_colors(); p.t0 = time.monotonic() + len(p.count); p.running = "test"
+        p._run([])
+        print("done: you should have seen red/white, yellow-white-yellow, then green")
+    else:
+        print("usage: python3 -m netshow.scene_player test")

@@ -14,7 +14,7 @@ body{margin:0;font:17px system-ui;background:#0c1a14;color:#f3f1ea;padding:16px}
 h1{font-size:26px;margin:0 0 12px}button{font:inherit;width:100%;min-height:64px;margin:6px 0;border:0;border-radius:14px;background:#13261d;color:inherit}
 .go{background:#e5262f;font-weight:700}.row{display:flex;gap:8px}.row button{min-height:52px}#st{color:#ffb21a;margin:10px 0;min-height:44px}
 </style></head><body><h1>Light show</h1>
-<p>Tap a show. The net counts down (5 blinks), then turns <b>solid green</b>: press play in Apple Music on the green.</p>
+<p>Tap a show. Tap a show, then switch to Apple Music. The net blinks red/white (get ready), then <b>yellow-white-yellow</b> (3-2-1), then turns <b>solid green</b>: press play on the green.</p>
 SHOWBUTTONS
 <button onclick="api('stop')">Stop</button>
 <div id=st></div>
