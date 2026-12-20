@@ -75,21 +75,49 @@ def thin(cues, max_per_min=MAX_PER_MIN, keep=()):
 class ScenePlayer:
     def __init__(self):
         self.g = Govee(resolve_ip())
-        self.running = None; self.t0 = None; self.nudge_s = 0.0; self.offsets = {}
+        self.running = None; self.t0 = None; self.nudge_s = 0.0; self.off = 0.0
         self.stop_ev = threading.Event(); self.lock = threading.Lock(); self.current = None; self.missing = []
+
+    # Offset = seconds from pressing play (green) to the song's first note. Cue times are measured from the first
+    # note, and the tracks start with some silence, so by default it is the track's measured lead-in
+    # (data/analysis/beats.json). "Keep this timing" saves offset + nudge to data/audio_offsets.json.
+    def offset(self, key):
+        import json, os
+        from netshow.config import DATA
+        try:
+            saved = json.load(open(os.path.join(DATA, "audio_offsets.json")))
+            if key in saved:
+                return float(saved[key])
+        except Exception:
+            pass
+        try:
+            return float(json.load(open(os.path.join(DATA, "analysis", "beats.json")))[shows.SHOWS[key]["song"]]["lead_in_s"])
+        except Exception:
+            return 0.0
 
     def status(self):
         if not self.running:
             return {"running": None, "missing": self.missing}
-        t = time.monotonic() - self.t0
-        return {"running": self.running, "t": round(t, 1), "nudge": self.nudge_s, "offset": 0.0,
+        t = time.monotonic() - self.t0 - self.off - self.nudge_s   # music time (from the first note)
+        return {"running": self.running, "t": round(t, 1), "nudge": self.nudge_s, "offset": self.off,
                 "scene": self.current or "countdown", "missing": self.missing}
 
     def nudge(self, ds):
         self.nudge_s = round(self.nudge_s + ds, 2)
 
     def save_nudge(self):
-        pass  # offsets are handled by the stream player; for scenes, nudge applies live only
+        import json, os
+        from netshow.config import DATA
+        if not self.running:
+            return
+        p = os.path.join(DATA, "audio_offsets.json")
+        try:
+            saved = json.load(open(p))
+        except Exception:
+            saved = {}
+        saved[self.running] = round(self.off + self.nudge_s, 2)
+        json.dump(saved, open(p, "w"), indent=2)
+        print("saved offset", self.running, saved[self.running], flush=True)
 
     def start(self, key):
         self.stop()
@@ -99,7 +127,7 @@ class ScenePlayer:
         cues = thin(shows.resolved_cues(key), MAX_PER_MIN_SHOW.get(key, MAX_PER_MIN), keep=protected(key))
         vals = [(t, names[c], cloud.value_by_name(names[c])) for t, c in cues]  # shown/uploaded name, e.g. N06
         self.missing = sorted({c for _, c, v in vals if v is None})
-        self.running = key; self.nudge_s = 0.0; self.current = None
+        self.running = key; self.nudge_s = 0.0; self.current = None; self.off = self.offset(key)
         self.count = countdown_colors()
         self.t0 = time.monotonic() + len(self.count)
         self.stop_ev.clear()
@@ -142,13 +170,13 @@ class ScenePlayer:
         if self._at(0):
             self._lan(g.color, *GO)
         for t, code, v in vals:
-            if not self._at(t + self.nudge_s - LEAD_S):
+            if not self._at(t + self.off + self.nudge_s - LEAD_S):
                 break
             self.current = code
             if v is not None:
                 self._send(code, v)
         if vals:
-            self._at(vals[-1][0] + 20)
+            self._at(vals[-1][0] + self.off + 20)
         g.stop_keepalive(); self.running = None
 
     def stop(self):
@@ -164,7 +192,7 @@ if __name__ == "__main__":
         v = cloud.value_by_name("N1")
         if v is not None:
             print("cloud: switching to N1 first"); cloud.set_diy(v); time.sleep(4)
-        p.count = countdown_colors(); p.t0 = time.monotonic() + len(p.count); p.running = "test"
+        p.count = countdown_colors(); p.t0 = time.monotonic() + len(p.count); p.running = "test"; p.off = 0.0
         p._run([])
         print("done: you should have seen red/white, yellow-white-yellow, then green")
     else:

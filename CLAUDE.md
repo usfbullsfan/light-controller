@@ -11,7 +11,9 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
 2. He cues the song in Apple Music and pauses it, then taps a show.
 3. The net counts down 5-4-3-2-1 (1 s each) then shows a green ▶. He presses play on the ▶. t = 0 is the ▶.
 4. Cue times in `data/final_cues.json` are **music time = seconds from the first note** (not from file start).
-   Per-show lag (tap to first note) lives in `data/audio_offsets.json` (local; default in audio_offsets.default.json); the page has live ±nudge and "keep this timing".
+   Michael starts the song from 0:00. Offset (green -> first note) defaults to the track's silent lead-in
+   (`lead_in_s` in data/analysis/beats.json, keyed by SHOWS[key]['song']); "keep this timing" saves offset+nudge to
+   `data/audio_offsets.json` (local). The page has live ±nudge.
 
 ## Status (2026-12-20)
 - Scenes, cues and timing were built and reviewed with Michael against preview videos (Nutrocker reviewed closely; Wizards
