@@ -8,7 +8,7 @@ from netshow.player import Player, HERE
 from netshow.sender import Sender, NullSender
 import shows
 
-PAGE = """<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1">
+PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Light show</title><style>
 body{margin:0;font:17px system-ui;background:#0c1a14;color:#f3f1ea;padding:16px}
 h1{font-size:26px;margin:0 0 12px}h2{font-size:20px;margin:18px 0 6px}button{font:inherit;width:100%;min-height:64px;margin:6px 0;border:0;border-radius:14px;background:#13261d;color:inherit}
