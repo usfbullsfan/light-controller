@@ -84,7 +84,7 @@ def diy_scenes(refresh=False):
     sku, dev = find_net()
     # listing ~80 DIY scenes is slow on Govee's side (5-10 s, sometimes more): give it a long timeout
     r = _call("POST", "/device/diy-scenes", {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev}},
-              timeout=30)
+              timeout=60)
     opts = {}
     for cap in r.get("payload", {}).get("capabilities", []):
         for o in cap.get("parameters", {}).get("options", []):

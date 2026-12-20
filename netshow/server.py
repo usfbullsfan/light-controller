@@ -38,6 +38,9 @@ def main():
         def prewarm():
             try:
                 from netshow import cloud
+                have = cloud._cache().get("diy")
+                if have:                          # already saved: don't hit Govee's slow list endpoint at every start
+                    print(f"Govee: {len(have)} DIY scenes (saved list)", flush=True); return
                 n = len(cloud.diy_scenes(refresh=True)); print(f"Govee: {n} DIY scenes listed", flush=True)
             except Exception as e:
                 print("Govee scene list failed:", e, flush=True)
