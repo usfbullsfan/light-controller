@@ -85,7 +85,7 @@ K = {
     'K06': ('Mall rush', frames(cc.sc_mall_rush), 1),
     'K07': ('Eggnog cheers', frames(cc.sc_eggnog), 1),
     'K08': ('Kick line', frames(cc.sc_kick_line), 1),
-    'K09': ('Tree lights presents', [cc.sc_all_you_need(t) for t in range(7)], [1.41, 0.67, 0.96, 0.52, 0.5, 0.97, 3.0]),
+    'K09': ('Tree lights presents', [cc.sc_all_you_need(t) for t in range(7)], [1.53, 0.84, 0.8, 0.79, 0.42, 0.77, 3.0]),
     'K10': ('Christmas sweater', frames(cc.sc_ugly_sweater), 0.5),
     'K11': ('Kick line finale', frames(cc.sc_kick_line_finale), 0.5),
     'K12': ('Dreidel', frames(cc.sc_dreidel), 0.5),
