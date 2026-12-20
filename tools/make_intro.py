@@ -53,11 +53,12 @@ n = int((intro + len(voice) / SR + tail) * SR)
 bed, _ = librosa.load('/home/claude/audio/deck_the_halls_mannheim_44.wav', sr=SR, offset=15.36, duration=n / SR)
 bed = np.pad(bed, (0, max(0, n - len(bed))))[:n]; bed /= np.abs(bed).max()
 start = int(intro * SR); end_v = start + len(voice)
-duck = np.ones(n); duck[start - int(0.3 * SR):end_v] = 0.2
+duck = np.ones(n); duck[start - int(0.3 * SR):end_v] = 0.09
 duck = np.convolve(duck, np.ones(int(0.3 * SR)) / int(0.3 * SR), mode='same')
 fade = np.ones(n); fl = int(2.5 * SR); fade[-fl:] = np.linspace(1, 0, fl); fi = int(0.4 * SR); fade[:fi] = np.linspace(0, 1, fi)
 out = bed * duck * fade * 0.75
-out[start:end_v] += 0.9 * voice
+voice = np.tanh(2.2 * voice) / np.tanh(2.2)        # gentle compression so the words stay loud
+out[start:end_v] += 1.0 * voice
 out /= np.abs(out).max() / 0.89
 sf.write(out_path, out, SR)
 print(out_path, round(n / SR, 1), 's')
