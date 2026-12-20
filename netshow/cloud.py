@@ -123,12 +123,21 @@ def _norm(name):
     return f"{m.group(1)}{int(m.group(2))}" if m else s
 
 
+_last_refresh = [0.0]
+
+
 def value_by_name(name):
-    """Match a DIY scene title, ignoring case, spaces and leading zeros (N1 == N01)."""
+    """Match a DIY scene title, ignoring case, spaces and leading zeros (N1 == N01).
+    If the title isn't in the cached list, re-read the list from Govee (at most every 20 s): scenes uploaded after
+    the cache was written would otherwise look missing."""
     key = _norm(name)
-    for n, v in diy_scenes().items():
-        if _norm(n) == key:
-            return v
+    for attempt in (0, 1):
+        for n, v in diy_scenes(refresh=attempt == 1).items():
+            if _norm(n) == key:
+                return v
+        if attempt == 0 and time.time() - _last_refresh[0] < 20:
+            return None
+        _last_refresh[0] = time.time()
     return None
 
 

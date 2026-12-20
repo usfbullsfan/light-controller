@@ -69,7 +69,7 @@ def main():
 
         def _json(self, obj):
             b = json.dumps(obj).encode(); self.send_response(200)
-            self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
         def _intro(self):
             """Serve data/intro.m4a with Range support (iPhone Safari needs it to play audio)."""
@@ -94,7 +94,7 @@ def main():
                 return self._json(fullshow_cfg()["order"])
             if self.path.startswith("/intro.m4a"):
                 return self._intro()
-            self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(page)
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(page)
 
         def do_POST(self):
             from urllib.parse import urlparse, parse_qs
