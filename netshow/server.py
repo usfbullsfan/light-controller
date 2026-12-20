@@ -103,7 +103,11 @@ def main():
             else:
                 self.send_response(200); chunk = data
             self.send_header("Content-Type", "audio/mp4"); self.send_header("Accept-Ranges", "bytes")
-            self.send_header("Content-Length", str(len(chunk))); self.end_headers(); self.wfile.write(chunk)
+            self.send_header("Content-Length", str(len(chunk))); self.end_headers()
+            try:
+                self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass      # normal: the phone's browser hangs up once it has buffered enough of the audio
 
         def _update(self):
             """Run ./update (git pull + pip install), send its output back, then restart this server in place."""
