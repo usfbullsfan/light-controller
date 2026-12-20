@@ -1,6 +1,6 @@
 """Plan B player: countdown with local solid colours, then switch uploaded DIY scenes via the cloud on cue.
 
-Countdown on the net (LAN, instant, no rate limit), default 5 s:
+Countdown on the net (LAN, instant, no rate limit): red, blue, yellow (3-2-1), green = press play, then dark:
   red/white alternating (1 s each) = get ready; YELLOW, white, YELLOW = 3-2-1; solid GREEN = press play.
 Length: data/countdown_s (seconds, min 3). t = 0 is the green.
 Test it alone: python3 -m netshow.scene_player test Each cue's switch is sent LEAD seconds early to absorb cloud latency.
@@ -24,11 +24,13 @@ def lead():
         return LEAD
 MAX_PER_MIN = 8
 MAX_PER_MIN_SHOW = {'wizards': 9, 'cancan': 9, 'deck': 9}  # Govee allows 10/min; these shows need 9 in one stretch
-RED, WHITE, YELLOW, GO = (255, 0, 0), (255, 255, 255), (255, 200, 0), (0, 255, 0)
-COUNTDOWN_S = 5
+RED, BLUE, YELLOW, GO = (255, 0, 0), (0, 0, 255), (255, 200, 0), (0, 255, 0)
+COUNTDOWN_S = 3
 
 
 def countdown_colors():
+    """Red, blue, yellow (3-2-1), then GREEN = press play, then dark until the show starts. Saturated colours only:
+    white takes the net longer to change to. data/countdown_s (seconds) adds extra red/blue steps in front."""
     import os
     from netshow.config import DATA
     try:
@@ -36,8 +38,7 @@ def countdown_colors():
     except Exception:
         n = COUNTDOWN_S
     n = max(3, n)
-    ready = [RED if k % 2 == 0 else WHITE for k in range(n - 3)]
-    return ready + [YELLOW, WHITE, YELLOW]
+    return [RED if k % 2 == 0 else BLUE for k in range(n - 3)][::-1] + [RED, BLUE, YELLOW]
 
 
 def protected(key):
@@ -294,6 +295,6 @@ if __name__ == "__main__":
             print("cloud: switching to N1 first"); cloud.set_diy(v); time.sleep(4)
         p.count = countdown_colors(); p.t0 = time.monotonic() + len(p.count); p.running = "test"; p.off = 0.0
         p._run([])
-        print("done: you should have seen red/white, yellow-white-yellow, then green")
+        print("done: you should have seen red, blue, yellow, green, then dark")
     else:
         print("usage: python3 -m netshow.scene_player test")

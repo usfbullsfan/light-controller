@@ -25,7 +25,7 @@ h1{font-size:26px;margin:0 0 12px}h2{font-size:20px;margin:18px 0 6px}button{fon
 Stay on this page while the announcer plays. Then switch to Apple Music with the playlist paused at the very start
 of its first song, and press play when the net turns green. The songs follow on by themselves.</p>
 <h2>One song</h2>
-<p>In Apple Music, have the song paused at 0:00 (the very start). Tap a show, then switch to Apple Music. The net blinks red/white (get ready), then <b>yellow-white-yellow</b> (3-2-1), then turns <b>solid green</b>: press play on the green. It then goes dark until the first note, when the show starts.</p>
+<p>In Apple Music, have the song paused at 0:00 (the very start). Tap a show, then switch to Apple Music. The net goes <b>red, blue, yellow</b> (3-2-1), then <b>green</b>: press play on the green. It then goes dark until the first note, when the show starts.</p>
 SHOWBUTTONS
 <button onclick="stopAll()">Stop</button>
 <div id=st></div>
