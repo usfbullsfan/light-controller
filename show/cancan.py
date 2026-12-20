@@ -122,8 +122,8 @@ def sc_eggnog(t):
     f = blank()
     clink = t % 2 == 0
     gap = 0 if clink else 3
-    spr(f, MUG, 9 - gap, 3, X=RED, Y=GOLD)
-    spr(f, [r[::-1] for r in MUG], 22 + gap, 3, X=GREEN, Y=GOLD)
+    spr(f, [r[::-1] for r in MUG], 9 - gap, 3, X=RED, Y=GOLD)      # handle on the left
+    spr(f, MUG, 22 + gap, 3, X=GREEN, Y=GOLD)                       # handle on the right
     if clink:
         burst(f, 19.5, 3, 3, WHITE, n=8, sx=1.4, sy=0.8)
     for k, sx in enumerate((11 - gap, 27 + gap)):                  # steam
@@ -153,20 +153,57 @@ def dancer(f, x, kick, skirt, y=0):
 
 
 
+def dude(f, x, kick, jacket, y=0, walk=None):
+    """Kick-line guy, 8 wide: jacket (red/green), white shirt, gold bow tie, blue trousers, white shoes.
+    kick = 'R' / 'L' / None; walk = 0/1 for a walking stride instead."""
+    spr(f, ["  SS  ", "  SS  ", "XXYYXX", "XXWWXX", "XXWWXX", " XXXX "], x + 1, y, S=SK, X=jacket)
+    if walk is not None:
+        a, b = ((2, 5), (3, 4))[walk]
+        for lx in (a, b):
+            block(f, x + lx, y + 6, 1, 5, BLUE)
+        put(f, x + a, y + 11, WHITE); put(f, x + b + 1, y + 11, WHITE)
+        return
+    if kick is None:
+        for lx in (2, 5):
+            block(f, x + lx, y + 6, 1, 5, BLUE); put(f, x + lx, y + 11, WHITE)
+        return
+    stand = 2 if kick == 'R' else 5
+    block(f, x + stand, y + 6, 1, 5, BLUE); put(f, x + stand, y + 11, WHITE)
+    hx, toe = (x + 5, (x + 9, y + 2)) if kick == 'R' else (x + 2, (x - 2, y + 2))
+    line(f, hx, y + 6, toe[0], toe[1], BLUE); line(f, hx, y + 7, toe[0], toe[1] + 1, BLUE)   # 2-px leg
+    put(f, toe[0], toe[1] - 1, WHITE)                                               # shoe
+
+
+def arms(f, xs, y=2):
+    """Arms linked over the shoulders between neighbours."""
+    for a, b in zip(xs, xs[1:]):
+        for x in range(a + 7, b + 1):
+            put(f, x, y, SK)
+
+
 def sc_kick_line(t):
+    """Four guys kicking (alternating); from frame 11 ("not going to do the kick line") the one on the right
+    walks off while the other three keep kicking. 15 frames, one per beat."""
     f = blank()
-    for k, (x, c) in enumerate(((1, RED), (11, GREEN), (21, RED), (31, GREEN))):
-        ph = (t + (k % 2)) % 4
-        dancer(f, x, ['R', None, 'L', None][ph], c)
+    xs = [1, 11, 21, 31]
+    leaving = t >= 11
+    stay = xs[:3] if leaving else xs
+    arms(f, stay)
+    for k, x in enumerate(stay):
+        dude(f, x, ['R', None, 'L', None][(t + (k % 2)) % 4], (RED, GREEN)[k % 2])
+    if leaving:
+        dude(f, 31 + (t - 10) * 3, None, GREEN, walk=t % 2)
     return f
 
 
 def sc_kick_line_finale(t):
-    """Faster, flashier kick line: all kick together, skirts change colour, spotlights flash between them."""
+    """Faster, flashier kick line: all kick together, jackets change colour, spotlights flash between them."""
     f = blank()
     cols = [RED, GREEN, GOLD, MAG, CYAN]
-    for k, x in enumerate((1, 11, 21, 31)):
-        dancer(f, x, ['R', 'L'][t % 2] if t % 4 != 3 else None, cols[(k + t) % len(cols)])
+    xs = [1, 11, 21, 31]
+    arms(f, xs)
+    for k, x in enumerate(xs):
+        dude(f, x, ['R', 'L'][t % 2] if t % 4 != 3 else None, cols[(k + t) % len(cols)])
     if t % 2 == 0:
         for sx in (9, 19, 29):
             spr(f, [" W ", "WWW", " W "], sx, 0, W=GOLD)
@@ -197,21 +234,22 @@ def sc_all_you_need(t):
 
 
 def sc_ugly_sweater(t):
-    """Christmas sweater knit: zigzag bands top and bottom, white snowflakes and green trees on red, scrolling."""
+    """Christmas sweater knit on red: white bands, white/green zigzags, white dotted rows, big white snowflakes and
+    small white stars between them, scrolling."""
     f = fill(RED)
     for x in range(W):
-        for y in (0, 11):
-            f[y][x] = WHITE
-        put(f, x, 1, GREEN if (x + t) % 4 < 2 else RED)
-        put(f, x, 10, GREEN if (x - t) % 4 < 2 else RED)
+        f[0][x] = WHITE; f[11][x] = WHITE
+        put(f, x, 1, WHITE if (x + t) % 4 < 2 else GREEN)
+        put(f, x, 10, WHITE if (x - t) % 4 < 2 else GREEN)
+        if (x + t) % 2 == 0:
+            put(f, x, 2, WHITE); put(f, x, 9, WHITE)
     for k in range(4):
         cx = (k * 10 + t) % 40
-        if k % 2 == 0:
-            for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1), (-2, -2), (2, 2), (-2, 2), (2, -2)):
-                put(f, (cx + dx) % 40, 5.5 + dy, WHITE)
-        else:
-            spr(f, ["  G  ", " GGG ", "GGGGG", "  W  "], (cx - 2) % 40, 3, G=GREEN, W=WHITE)
-            spr(f, ["  G  ", " GGG ", "GGGGG", "  W  "], (cx - 2) % 40 - 40, 3, G=GREEN, W=WHITE)
+        for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1), (-2, -2), (2, 2), (-2, 2), (2, -2), (-3, 0), (3, 0)):
+            put(f, (cx + dx) % 40, 5.5 + dy, WHITE)
+        sx = (cx + 5) % 40
+        for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+            put(f, (sx + dx) % 40, 5 + dy, WHITE if k % 2 else GREEN)
     return f
 
 
@@ -246,6 +284,10 @@ def sc_singers(t):
     """The one appearance of a generic a cappella group: seven singers in white shirts and bow ties swaying,
     notes rising above them."""
     f = blank()
+    if t % 4 >= 2:                                                 # alternate with FA LA LA
+        from parade import narrow_word
+        narrow_word(f, "FA LA LA", 2, swap=t % 2)
+        return f
     singers(f, t)
     for k in range(3):
         p = (t + k * 3) % 9
@@ -307,3 +349,87 @@ def sc_holiday_trio(t):
 def border_flash(f, t):
     for x in range(W):
         put(f, x, 0, [RED, GREEN, GOLD][(x + t) % 3]); put(f, x, 11, [RED, GREEN, GOLD][(x - t) % 3])
+
+
+
+# ---------------------------------------------------------------- 1:18 - 1:33 one-shot: fa la la -> Maine to
+# California -> "most wonderful time" (frame times in shows.py: FALALA_SECS)
+SMALL = {'M': ["X   X", "XX XX", "X X X", "X   X", "X   X"], 'E': ["XXX", "X  ", "XXX", "X  ", "XXX"],
+         'C': ["XXX", "X  ", "X  ", "X  ", "XXX"], 'A': [" X ", "X X", "XXX", "X X", "X X"]}
+
+
+def small_text(f, text, x, y, c):
+    for ch in text:
+        spr(f, SMALL[ch], x, y, X=c)
+        x += len(SMALL[ch][0]) + 1
+
+
+def coast_to_coast(f, k):
+    """String of lights lighting from Maine (right) to California (left); k = 0..11."""
+    small_text(f, "CA", 1, 0, WHITE)
+    small_text(f, "ME", 30, 0, WHITE)
+    n = min(W, int((k + 1) * W / 8))
+    for x in range(W):
+        y = 8 + round(math.sin((x + 2) * math.pi / 6.5))
+        if W - 1 - x < n:
+            put(f, x, y, LIGHT_COLS[(x + k) % len(LIGHT_COLS)])
+            if W - 1 - x == n - 1:
+                put(f, x, y - 1, WHITE)                      # the leading light
+
+
+def snow_globe(f, k):
+    """A snow globe with a little tree, snow swirling inside: the most wonderful time of the year."""
+    cx, cy = 19.5, 4.8
+    for y in range(H):
+        for x in range(W):
+            d = math.hypot((x - cx) / 1.3, y - cy)
+            if 5.0 <= d <= 5.7:
+                f[y][x] = WHITE
+    spr(f, ["  G  ", " GGG ", "GGGGG", "  O  "], 17, 4, G=GREEN, O=ORG)
+    put(f, 19, 3, GOLD)
+    block(f, 13, 10, 14, 2, RED); block(f, 13, 10, 14, 1, GOLD)
+    r = random.Random(11)
+    for i in range(9):
+        a = r.random() * 6.28 + k * 0.7 * (1 if i % 2 else -1)
+        rr = 1.5 + r.random() * 3
+        x, y = round(cx + rr * 1.3 * math.cos(a)), round(cy + rr * math.sin(a))
+        if math.hypot((x - cx) / 1.3, y - cy) < 4.8 and get(f, x, y) == K:
+            put(f, x, y, WHITE)
+
+
+def falala_maine_wonderful(i):
+    f = blank()
+    if i < 4:
+        from parade import narrow_word
+        narrow_word(f, "FA LA LA", 2, swap=i % 2)
+    elif i < 16:
+        coast_to_coast(f, i - 4)
+    else:
+        snow_globe(f, i - 16)
+    return f
+
+
+FALALA_SECS = [0.34] * 4 + [0.553] * 12 + [0.8] * 7 + [2.3]           # 78.63 -> 80.0 -> 86.64 -> 93.05 (+hold)
+
+
+TAKEOUT = ["    YYYYY    ",
+           "   Y     Y   ",
+           " WWWWWWWWWWW ",
+           "  WWWWWWWWW  ",
+           "  WWRRRRRWW  ",
+           "  WWRRRRRWW  ",
+           "   WWWWWWW   ",
+           "   WWWWWWW   ",
+           "    WWWWW    "]
+
+
+def sc_takeout(t):
+    """Quick gag: a Chinese takeout box with chopsticks and steam (on screen for about two seconds)."""
+    f = blank()
+    hop = t % 2
+    spr(f, TAKEOUT, 13, 3 - hop)
+    line(f, 22, 3 - hop, 27, 0, GOLD); line(f, 23, 4 - hop, 28, 1, GOLD)     # chopsticks
+    for k, x in enumerate((15, 19)):
+        for i in range(2):
+            put(f, x + ((i + t + k) % 2), 1 - i - hop, WHITE)
+    return f

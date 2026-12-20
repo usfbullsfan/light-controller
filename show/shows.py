@@ -84,7 +84,7 @@ K = {
     'K05': ('October trees', frames(cc.sc_october_trees), 1),
     'K06': ('Mall rush', frames(cc.sc_mall_rush), 1),
     'K07': ('Eggnog cheers', frames(cc.sc_eggnog), 1),
-    'K08': ('Kick line', frames(cc.sc_kick_line), 1),
+    'K08': ('Kick line', [cc.sc_kick_line(t) for t in range(15)], 1),   # one guy walks off from frame 11
     'K09': ('Tree lights presents', [cc.sc_all_you_need(t) for t in range(7)], [1.53, 0.84, 0.8, 0.79, 0.42, 0.77, 3.0]),
     'K10': ('Christmas sweater', frames(cc.sc_ugly_sweater), 0.5),
     'K11': ('Kick line finale', frames(cc.sc_kick_line_finale), 0.5),
@@ -92,6 +92,8 @@ K = {
     'K13': ('Singers', frames(cc.sc_singers), 1),
     'K14': ('Menorah lighting', frames(cc.sc_menorah_lighting), [0.4] + [0.6] * 8 + [2.0]),
     'K15': ('Holiday trio', frames(cc.sc_holiday_trio), 2),
+    'K16': ('Fa la la coast to coast', [cc.falala_maine_wonderful(i) for i in range(24)], cc.FALALA_SECS),
+    'K17': ('Takeout', [cc.sc_takeout(t) for t in range(2)], 1),
 }
 ALL = {**N, **X, **P, **K}
 

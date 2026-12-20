@@ -320,6 +320,9 @@ NARROW = {
     'T': ["XXX", "XXX", " X ", " X ", " X ", " X ", " X ", " X "],
     'M': ["X   X", "XX XX", "X X X", "X X X", "X   X", "X   X", "X   X", "X   X"],
     'A': [" X ", "XXX", "X X", "X X", "XXX", "XXX", "X X", "X X"],
+    'F': ["XXX", "XXX", "X  ", "XXX", "XXX", "X  ", "X  ", "X  "],
+    'L': ["X  ", "X  ", "X  ", "X  ", "X  ", "X  ", "XXX", "XXX"],
+    ' ': ["  "] * 8,
 }
 RWG = [RED, WHITE, GREEN]
 
