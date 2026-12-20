@@ -69,7 +69,10 @@ def diy_scenes(refresh=False):
     for cap in r.get("payload", {}).get("capabilities", []):
         for o in cap.get("parameters", {}).get("options", []):
             opts[o["name"]] = o["value"]
-    c["diy"] = opts; c["diy_instance"] = next((cap.get("instance") for cap in r.get("payload", {}).get("capabilities", [])), "diyScene")
+    caps = r.get("payload", {}).get("capabilities", [])
+    c["diy"] = opts
+    c["diy_instance"] = next((cap.get("instance") for cap in caps), "diyScene")
+    c["diy_type"] = next((cap.get("type") for cap in caps), "devices.capabilities.dynamic_scene")
     _save(c)
     return opts
 
@@ -93,9 +96,12 @@ def value_by_name(name):
 
 
 def set_diy(value):
-    sku, dev = find_net(); inst = _cache().get("diy_instance", "diyScene")
+    sku, dev = find_net(); c = _cache()
+    # use exactly the capability type/instance the API advertised for DIY scenes
+    # (the H6811 reports type dynamic_scene, instance diyScene)
     body = {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev,
-            "capability": {"type": "devices.capabilities.diy_scene", "instance": inst, "value": value}}}
+            "capability": {"type": c.get("diy_type", "devices.capabilities.dynamic_scene"),
+                           "instance": c.get("diy_instance", "diyScene"), "value": value}}}
     return _call("POST", "/device/control", body)
 
 
