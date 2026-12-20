@@ -91,7 +91,7 @@ class Player:
         idx = max(i for i, (s, _) in enumerate(cues) if s <= max(0.0, music_t))
         start, code = cues[idx]
         name, frs, bpf = shows.ALL[code]
-        fl = shows.BEAT[key] * bpf
+        fl = shows.BEAT[key] * bpf if not isinstance(bpf, list) else sum(bpf) / len(bpf)  # live stream only (unused)
         return code, frs[int(max(0.0, music_t - start) / fl) % len(frs)]
 
     def frame_at(self, t):

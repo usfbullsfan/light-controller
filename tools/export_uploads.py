@@ -4,19 +4,19 @@ they are already uploaded.   python3 tools/export_uploads.py wizards OUT_DIR"""
 import json, os, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [HERE, os.path.join(HERE, 'show')]
-from shows import ALL, BEAT
+from shows import ALL, frame_secs
 from lib import to_img
 
-def delays(beat, bpf, n):
-    tot = round(beat * bpf * n * 100); b = [tot // n] * n
-    for i in range(tot - sum(b)): b[i] += 1
-    return [x * 10 for x in b]
+def delays(secs):
+    """GIF delays are in 10 ms steps: spread the rounding so the total stays exact."""
+    out, acc, done = [], 0.0, 0
+    for s in secs:
+        acc += s * 100; d = round(acc) - done; done += d; out.append(d * 10)
+    return out
 
 def save(code, path):
-    name, frs, bpf = ALL[code]
-    beat = BEAT['nutrocker'] if code.startswith('N') else (0.395 + 0.441) / 2  # shared X scenes: average Christmas beat
-    ims = [to_img(f) for f in frs]
-    ims[0].save(path, save_all=True, append_images=ims[1:], duration=delays(beat, bpf, len(ims)), loop=0, disposal=1)
+    ims = [to_img(f) for f in ALL[code][1]]
+    ims[0].save(path, save_all=True, append_images=ims[1:], duration=delays(frame_secs(code)), loop=0, disposal=1)
 
 key, out = sys.argv[1], sys.argv[2]
 prefix = {'nutrocker': 'N', 'wizards': 'S', 'madrussian': 'C'}[key]

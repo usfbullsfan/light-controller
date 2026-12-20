@@ -604,7 +604,7 @@ def sc_whirl(t):
             dx, dy = (x - 19.5) * 0.6, y - 5.5
             a, r = math.atan2(dy, dx), math.hypot(dx, dy)
             ph = (a * 6 / (2 * math.pi) + r * 0.2 - t * 2 / N) % 2
-            f[y][x] = (RED if ph < 1 else GOLD) if r > 1.5 else WHITE
+            f[y][x] = (RED if ph < 1 else GREEN) if r > 1.5 else WHITE
     return f
 
 

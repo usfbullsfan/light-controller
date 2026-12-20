@@ -426,3 +426,98 @@ def sc_fireworks_big(t):
         put(f, rr.randrange(W), rr.randrange(H), [WHITE, GOLD][rr.randrange(2)])
     tree(f, 14, t=t * 2)
     return f
+
+
+
+# ---------------- Christmas Eve show: one-shot builds (frame times in seconds, see shows.py)
+def sc_tree_build_once(t):
+    """Tree lights come on and never go back to unlit: no lights at frame 0, all 13 by frame 8, star at 8-9."""
+    f = blank()
+    snow(f, t, n=6, seed=8)
+    tree(f, 14, lights=min(len(TREE_LIGHTS), round(t * 13 / 8)), t=0,
+         star=GREEN if t < 8 else (GOLD if t == 8 else WHITE))
+    return f
+
+
+def sc_wreath_build(t):
+    """Bare wreath (held until the build starts), then berries one per frame, bow, side ornaments, sparkle."""
+    f = blank()
+    cx, cy = 19.5, 5.5
+    for y in range(H):
+        for x in range(W):
+            if 3.0 <= math.hypot((x - cx) / 1.25, y - cy) <= WREATH_R + 0.6:
+                f[y][x] = GREEN
+    for i in range(min(8, t)):
+        a = i * math.pi / 4 - math.pi / 2
+        put(f, cx + 3.9 * 1.25 * math.cos(a), cy + 3.9 * math.sin(a), [RED, GOLD][i % 2])
+    if t >= 5:
+        block(f, cx - 2, cy + 3, 4, 2, RED)            # bow
+    if t >= 7:
+        spr(f, ORNAMENT, 3, 3, X=RED); spr(f, ORNAMENT, 31, 3, X=GOLD)
+    if t >= 9:
+        burst(f, cx, cy, 7, WHITE, n=16, sx=1.7, sy=0.8)
+    return f
+
+
+def sc_star_rises_once(t):
+    """Star rises from the bottom and slows as it nears the top (frames get longer as the music fades)."""
+    f = blank()
+    snow(f, t, n=8, seed=9, speed=-1.2, cols=(GOLD, WHITE))
+    e = 1 - (1 - t / 9) ** 2                            # ease-out: big steps first, tiny steps at the top
+    spr(f, STAR, 16, round(8 - 7 * e))
+    return f
+
+
+FLY = [["     Y Y ", "      NNR", "NNNNNNN  ", "NNNNNNN  ", "N     N  ", "N      N "],
+       ["     Y Y ", "      NNR", "NNNNNNN  ", "NNNNNNN  ", " N    N  ", "N       N"]]
+
+
+def sc_reindeer_fly(t):
+    """Three reindeer flying in a wave across the night sky (legs stretched, no galloping); lead has the red nose."""
+    f = blank()
+    r = random.Random(7)
+    for _ in range(12):
+        x0, y = r.randrange(W), r.randrange(0, H)
+        put(f, (x0 - t * 4) % W, y, WHITE)
+    for k, x in enumerate((1, 14, 27)):
+        y = 3 + round(2 * math.sin(2 * math.pi * t / 10 + k * 0.9))
+        spr(f, FLY[(t // 2 + k) % 2], x, y, **({} if k == 2 else {'R': DEER}))
+    return f
+
+
+def sc_spiral_build(t):
+    """Candy-cane spiral alternating with a gold star burst that grows each time; frames speed up (see shows.py)."""
+    if t % 2 == 0:
+        f = blank()
+        for y in range(H):
+            for x in range(W):
+                v = (x + y - t * 2) % 10
+                f[y][x] = RED if v < 4 else (WHITE if v < 7 else K)
+        return f
+    f = blank()
+    k = t // 2                                          # 0..4: bigger every time
+    for i in range(k + 1):
+        burst(f, 19.5, 5.5, 5 + i * 1.8, [WHITE, RED, GREEN, GOLD, WHITE][i], n=18, sx=1.8, sy=0.75)
+    spr(f, STAR, 16, 2)
+    return f
+
+
+def sc_tree_lights_out(t):
+    """Lit snowy tree; lights go out, then the star, then the tree fades away to black (by removing pixels,
+    since dim colours render bright on the net)."""
+    f = blank()
+    nl = len(TREE_LIGHTS)
+    if t <= 4:
+        snow(f, t, n=18 - t * 4, seed=5)
+        tree(f, 14, lights=round(nl * (1 - t / 4)), t=0, star=GOLD)
+    elif t == 5:
+        tree(f, 14, lights=0, t=0, star=K)
+    elif t <= 8:
+        tree(f, 14, lights=0, t=0, star=K)
+        keep = {6: 0.55, 7: 0.25, 8: 0.08}[t]
+        rr = random.Random(40)
+        for y in range(H):
+            for x in range(W):
+                if f[y][x] != K and rr.random() > keep:
+                    f[y][x] = K
+    return f

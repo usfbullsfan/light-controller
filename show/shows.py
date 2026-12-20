@@ -23,15 +23,19 @@ X = {
     'X17': ('Fireworks finale', frames(sc_fireworks_big), 0.5),
     'X18': ('Gentle snow', frames(sc_gentle_snow), 2),
     'X19': ('Snowman', frames(sc_snowman), 2),
-    'X20': ('Tree slowly lights', frames(sc_tree_build), 2),
-    'X21': ('Wreath', frames(sc_wreath), 2),
-    'X22': ('Star rises', frames(sc_star_rises), 1),
-    'X23': ('Reindeer gallop', frames(sc_reindeer_gallop), 0.5),
-    'X24': ('Red and gold whirl', frames(sc_whirl), 0.5),
+    'X20': ('Tree slowly lights', frames(sc_tree_build_once), [1.44] * 9 + [4.0]),
+    'X21': ('Wreath builds', frames(sc_wreath_build), [4.45] + [1.05] * 7 + [1.4, 3.0]),
+    'X22': ('Star rises', frames(sc_star_rises_once), [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.0]),
+    'X23': ('Reindeer fly', frames(sc_reindeer_fly), 0.5),
+    'X24': ('Red and green whirl', frames(sc_whirl), 0.5),
     'X25': ('Presents bounce', frames(sc_presents_bounce), 1),
     'X26': ('Candy cane spiral fast', frames(sc_candy_spiral), 0.25),
     'X27': ('Christmas icons pop', frames(sc_icons_pop), 1),
     'X28': ("Santa's sleigh in snow", frames(lambda t: sc_sleigh(t, flakes=22)), 1),
+    # One-shot scenes: the third field is a list of per-frame durations in SECONDS (sized to the cue's segment + a
+    # held last frame), not beats, so they build across the whole segment instead of looping.
+    'X29': ('Spiral and star build', frames(sc_spiral_build), [2.0, 1.8, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 2.5]),
+    'X30': ('Tree lights go out', frames(sc_tree_lights_out), [0.6] + [0.5] * 8 + [4.0]),
 }
 N = {
     'N01': ('Christmas Eve tree', frames(sc_tree_twinkle), 2),
@@ -84,6 +88,15 @@ def scenes_for(key):
 
 BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441}
 
+
+
+def frame_secs(code):
+    """Per-frame durations in seconds as the uploaded GIF plays them."""
+    name, frs, bpf = ALL[code]
+    if isinstance(bpf, list):
+        return list(bpf)
+    beat = BEAT['nutrocker'] if code.startswith('N') else (0.395 + 0.441) / 2   # shared X scenes: average beat
+    return [beat * bpf] * len(frs)
 
 
 def resolved_cues(key):
