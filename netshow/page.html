@@ -69,7 +69,7 @@
     <button onclick="act('nudge?d=-0.25')">−0.25</button><button onclick="act('nudge?d=-0.1')">−0.1</button>
     <button onclick="act('nudge?d=0.1')">+0.1</button><button onclick="act('nudge?d=0.25')">+0.25</button>
   </div>
-  <button class="small" onclick="act('save', 'Saved this timing for the song.')">Keep this timing for next time (one song)</button>
+  <button class="small" onclick="act('save', 'Saved this timing for the song.')">Keep this timing for next time (one-song mode)</button>
 </div>
 
 <div class="card">
@@ -98,14 +98,14 @@ async function act(path, waiting) {
   if (busy) return;
   busy = true; say(waiting || 'Sending…');
   document.querySelectorAll('button').forEach(b => { if (b.closest('#stopbar') === null) b.disabled = true; });
-  try { show(await call(path)); if (!waiting) say(''); }
-  catch (e) { say('Could not reach the mini PC: ' + e.message); }
+  try { show(await call(path)); if (!waiting) say(''); return true; }
+  catch (e) { say('Could not reach the mini PC: ' + e.message); return false; }
   finally { busy = false; document.querySelectorAll('button').forEach(b => b.disabled = false); }
 }
 
 async function fullShow() {
   $('btnAnnc').classList.add('hide');
-  await act('full_intro', 'Putting the opening on the net… watch for it, then tap Start announcer.');
+  if (!(await act('full_intro', 'Putting the opening on the net… watch for it, then tap Start announcer.'))) return;
   $('btnAnnc').classList.remove('hide');
   $('btnAnnc').scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
@@ -140,7 +140,7 @@ function show(s) {
     $('detail').textContent = s.t === null ? 'Waiting for Start announcer' : `Announcer ${s.t}s`;
   } else {
     $('state').textContent = s.running;
-    $('detail').textContent = `song time ${s.t}s · scene ${s.scene}` + (s.nudge ? ` · nudge ${s.nudge > 0 ? '+' : ''}${s.nudge}s` : '');
+    $('detail').textContent = (s.t === null ? 'starting…' : `song time ${s.t}s · scene ${s.scene}`) + (s.nudge ? ` · nudge ${s.nudge > 0 ? '+' : ''}${s.nudge}s` : '');
   }
   if (s.missing && s.missing.length) say('Not uploaded to Govee: ' + s.missing.join(', '));
   if (s.version) $('ver').textContent = 'Version ' + s.version;

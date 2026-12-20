@@ -59,7 +59,9 @@ def _cache():
 
 
 def _save(c):
-    json.dump(c, open(CACHE, "w"), indent=2)
+    tmp = CACHE + ".tmp"                      # atomic: switches read this file while a refresh may be writing it
+    json.dump(c, open(tmp, "w"), indent=2)
+    os.replace(tmp, CACHE)
 
 
 def find_net(refresh=False):

@@ -1,7 +1,7 @@
 """Plan B player: countdown with local solid colours, then switch uploaded DIY scenes via the cloud on cue.
 
-Countdown on the net (LAN, instant, no rate limit): red, blue, yellow (3-2-1), green = press play, then dark until
-the show starts. Length: data/countdown_s (seconds, min 3). t = 0 is the green.
+Countdown on the net (LAN, instant, no rate limit): red, blue, yellow, green (1 s each), then BLANK = press play.
+t = 0 is the blank. Length: data/countdown_s (seconds, min 4).
 Test it alone: python3 -m netshow.scene_player test
 Each cue's switch is sent LEAD seconds early to absorb cloud latency.
 Cues are thinned so no 60 s window has more than MAX_PER_MIN switches (Govee allows 10/min/device).
@@ -110,16 +110,17 @@ class ScenePlayer:
         self.g = Govee(resolve_ip())
         self.running = None; self.t0 = None; self.nudge_s = 0.0; self.off = 0.0
         self.full = False; self.show_now = None; self.show_start = 0.0; self.t_intro = None
-        self.stop_ev = threading.Event(); self.lock = threading.Lock(); self.current = None; self.missing = []
+        self.stop_ev = threading.Event(); self.lock = threading.RLock(); self.current = None; self.missing = []
 
-    # Offset = seconds from pressing play (green) to the song's first note. Cue times are measured from the first
-    # note, and the tracks start with some silence, so by default it is the track's measured lead-in
-    # (data/analysis/beats.json). "Keep this timing" saves offset + nudge to data/audio_offsets.json.
+    # Offset = seconds from pressing play (on the blank) to the song's first note. Default: the audible pre-roll
+    # before the first note (lead_in_s - silence_s in data/analysis/beats.json). "Keep this timing" saves
+    # offset + nudge to data/timing.json (local; replaces the older audio_offsets.json, whose values meant
+    # something else).
     def offset(self, key):
         import json, os
         from netshow.config import DATA
         try:
-            saved = json.load(open(os.path.join(DATA, "audio_offsets.json")))
+            saved = json.load(open(os.path.join(DATA, "timing.json")))
             if key in saved:
                 return float(saved[key])
         except Exception:
@@ -140,6 +141,9 @@ class ScenePlayer:
             return {"running": "intro", "t": t, "nudge": 0.0,
                     "scene": "opening" if t is not None else "opening: waiting for Start announcer",
                     "missing": self.missing}
+        if self.t0 is None:
+            return {"running": self.running, "t": None, "nudge": self.nudge_s, "scene": "starting",
+                    "missing": self.missing}
         t = time.monotonic() - self.t0 - self.show_start - self.off - self.nudge_s   # music time in the current song
         name = self.show_now if self.full else self.running
         return {"running": (f"full show: {name}" if self.full else name), "t": round(t, 1), "nudge": self.nudge_s,
@@ -153,7 +157,7 @@ class ScenePlayer:
         from netshow.config import DATA
         if not self.running or self.full or self.running == "intro":
             return                                   # full show: nudge is live only (it applies to every song)
-        p = os.path.join(DATA, "audio_offsets.json")
+        p = os.path.join(DATA, "timing.json")
         try:
             saved = json.load(open(p))
         except Exception:
@@ -170,64 +174,67 @@ class ScenePlayer:
         return [(t, names[c], cloud.value_by_name(names[c])) for t, c in cues]  # uploaded title, e.g. N6
 
     def start(self, key):
-        """One song: countdown, press play at 0:00 on green."""
-        self.stop()
-        vals = self._vals(key)
-        self.missing = sorted({c for _, c, v in vals if v is None})
-        self.full = False; self.show_now = key; self.show_start = 0.0
-        self.running = key; self.nudge_s = 0.0; self.current = None; self.off = self.offset(key)
-        sched = _after_blank([(t + self.off, key, 0.0, self.off, c, v) for t, c, v in vals], 0.0)
-        self._go(sched)
+        """One song: countdown, then press play (song paused at 0:00) when the net goes blank."""
+        with self.lock:
+            self.stop()
+            vals = self._vals(key)
+            self.missing = sorted({c for _, c, v in vals if v is None})
+            self.full = False; self.show_now = key; self.show_start = 0.0
+            self.running = key; self.nudge_s = 0.0; self.current = None; self.off = self.offset(key)
+            sched = _after_blank([(t + self.off, key, 0.0, self.off, c, v) for t, c, v in vals], 0.0)
+            self._go(sched)
 
     def start_full(self, order=None):
         """Every song in order. One countdown, then for each song: press play on the BLANK; when the song ends the net
         goes WHITE for WHITE_S, then BLANK again = press play on the next song (so each song is started by hand and
         nothing drifts). Song length = the track's duration minus the silence our analysis copy had in front."""
-        self.stop()
-        cfg = fullshow_cfg()
-        order = order or cfg["order"]
-        import json, os
-        from netshow.config import DATA
-        beats = json.load(open(os.path.join(DATA, "analysis", "beats.json")))
-        cloud_cues, lan, ts = [], [], 0.0
-        for i, key in enumerate(order):
-            off = self.offset(key)
-            if i:
-                lan.append((ts - WHITE_S, key, ts, off, "WHITE", (255, 255, 255)))
-                lan.append((ts, key, ts, off, "BLANK", (0, 0, 0)))
-            cloud_cues += _after_blank([(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)], ts)
-            a = beats[shows.SHOWS[key]["song"]]
-            ts += float(a["duration_s"]) - float(a.get("silence_s", 0.0)) + WHITE_S
-        # across song boundaries too: stay within Govee's per-minute limit (never drop a song's first cue)
-        firsts = {round(min(x[0] for x in cloud_cues if x[1] == k), 1) for k in order}
-        kept = thin([(x[0], i) for i, x in enumerate(cloud_cues)], 9, keep=firsts)
-        dropped = set(range(len(cloud_cues))) - {i for _, i in kept}
-        for i in sorted(dropped):
-            x = cloud_cues[i]
-            print(f"full show: dropped {x[4]} at {x[0] - x[2] - x[3]:.1f}s in {x[1]} (too many switches in a minute)",
-                  flush=True)
-        sched = sorted([cloud_cues[i] for _, i in kept] + lan, key=lambda x: x[0])
-        self.missing = sorted({x[4] for x in cloud_cues if x[5] is None})
-        self.full = True; self.show_now = order[0]; self.show_start = 0.0; self.off = self.offset(order[0])
-        self.running = "full"; self.nudge_s = 0.0; self.current = None
-        self._go(sched)
+        with self.lock:
+            self.stop()
+            cfg = fullshow_cfg()
+            order = order or cfg["order"]
+            import json, os
+            from netshow.config import DATA
+            beats = json.load(open(os.path.join(DATA, "analysis", "beats.json")))
+            cloud_cues, lan, ts = [], [], 0.0
+            for i, key in enumerate(order):
+                off = self.offset(key)
+                if i:
+                    lan.append((ts - WHITE_S, key, ts, off, "WHITE", (255, 255, 255)))
+                    lan.append((ts, key, ts, off, "BLANK", (0, 0, 0)))
+                cloud_cues += _after_blank([(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)], ts)
+                a = beats[shows.SHOWS[key]["song"]]
+                ts += float(a["duration_s"]) - float(a.get("silence_s", 0.0)) + WHITE_S
+            # across song boundaries too: stay within Govee's per-minute limit (never drop a song's first cue)
+            firsts = {round(min(x[0] for x in cloud_cues if x[1] == k), 1) for k in order}
+            kept = thin([(x[0], i) for i, x in enumerate(cloud_cues)], 9, keep=firsts)
+            dropped = set(range(len(cloud_cues))) - {i for _, i in kept}
+            for i in sorted(dropped):
+                x = cloud_cues[i]
+                print(f"full show: dropped {x[4]} at {x[0] - x[2] - x[3]:.1f}s in {x[1]} (too many switches in a minute)",
+                      flush=True)
+            sched = sorted([cloud_cues[i] for _, i in kept] + lan, key=lambda x: x[0])
+            self.missing = sorted({x[4] for x in cloud_cues if x[5] is None})
+            self.full = True; self.show_now = order[0]; self.show_start = 0.0; self.off = self.offset(order[0])
+            self.running = "full"; self.nudge_s = 0.0; self.current = None
+            self._go(sched)
 
     def start_intro(self):
         """Opening, step 1 (tap "Play full show"): switch the net to the opening pageant (DIY scene I1) and wait.
         Michael watches the net and taps "Start announcer" when he sees it (step 2, intro_audio_started)."""
-        self.stop()
-        self.full = False; self.running = "intro"; self.current = None; self.t_intro = None
-        self.stop_ev = threading.Event()
-        v = cloud.value_by_name("I1")
-        self.missing = [] if v is not None else ["I1"]
-        def prep():                                   # LAN prep for the countdown, in the background
-            self.g.wake(); self.g.keepalive(); self._lan(self.g.on, True); self._lan(self.g.brightness, 100)
-        threading.Thread(target=prep, daemon=True).start()
-        if v is not None:
-            print("opening: sending I1 to the net", flush=True)
-            self._send("I1", v)
-        else:
-            print("opening: I1 is not uploaded to Govee", flush=True)
+        with self.lock:
+            self.stop()
+            self.full = False; self.running = "intro"; self.current = None; self.t_intro = None
+            self.stop_ev = threading.Event()
+            v = cloud.value_by_name("I1")
+            self.missing = [] if v is not None else ["I1"]
+            def prep():                                   # LAN prep for the countdown, in the background
+                self.g.wake(); self.g.keepalive(); self._lan(self.g.on, True); self._lan(self.g.brightness, 100)
+            threading.Thread(target=prep, daemon=True).start()
+            if v is not None:
+                print("opening: sending I1 to the net", flush=True)
+                self._send("I1", v)
+            else:
+                print("opening: I1 is not uploaded to Govee", flush=True)
 
     def intro_audio_started(self):
         """Opening, step 2: the announcer just started on the phone; run the countdown when it ends."""
@@ -303,12 +310,12 @@ class ScenePlayer:
                 self._send(code, v)
         if vals:
             self._at(vals[-1][0] + 20, ev)
-        g.stop_keepalive()
-        if ev is self.stop_ev:
+        if ev is self.stop_ev:            # a run that was replaced must not stop the new run's keep-alive pings
+            g.stop_keepalive()
             self.running = None
 
     def stop(self):
-        self.stop_ev.set(); self.running = None; time.sleep(0.1)
+        self.stop_ev.set(); self.running = None; self.g.stop_keepalive(); time.sleep(0.1)
 
 
 if __name__ == "__main__":
@@ -322,6 +329,6 @@ if __name__ == "__main__":
             print("cloud: switching to N1 first"); cloud.set_diy(v); time.sleep(4)
         p.count = countdown_colors(); p.t0 = time.monotonic() + len(p.count); p.running = "test"; p.off = 0.0
         p._run([])
-        print("done: you should have seen red, blue, yellow, green, then dark")
+        print("done: you should have seen red, blue, yellow, green, then blank")
     else:
         print("usage: python3 -m netshow.scene_player test")

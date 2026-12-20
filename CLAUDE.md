@@ -8,12 +8,12 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
 
 ## How sync works
 1. Michael opens the remote page (`python3 -m netshow.server`, port 8765) on his phone over UniFi Teleport.
-2. He cues the song in Apple Music and pauses it, then taps a show.
-3. The net counts down 5-4-3-2-1 (1 s each) then shows a green ▶. He presses play on the ▶. t = 0 is the ▶.
+2. He pauses the song at 0:00 in Apple Music (downloaded tracks start with sound immediately), then taps a show.
+3. The net counts down red, blue, yellow, green (1 s each, LAN), then goes BLANK = press play. t = 0 is the blank.
 4. Cue times in `data/final_cues.json` are **music time = seconds from the first note** (not from file start).
-   Michael starts the song from 0:00. Offset (green -> first note) defaults to the track's silent lead-in
-   (`lead_in_s` in data/analysis/beats.json, keyed by SHOWS[key]['song']); "keep this timing" saves offset+nudge to
-   `data/audio_offsets.json` (local). The page has live ±nudge.
+   Offset (blank -> first note) defaults to the audible pre-roll only: `lead_in_s - silence_s` in
+   data/analysis/beats.json (our analysis copies had digital silence in front that his downloads don't). "Keep this
+   timing" saves offset+nudge to `data/timing.json` (local). The page has live ±nudge.
 
 ## Status (2026-12-20)
 - Scenes, cues and timing were built and reviewed with Michael against preview videos (Nutrocker reviewed closely; Wizards
@@ -22,9 +22,12 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
   column-wise, up to col 19 / row ~8-12) regardless of colour count (20/40/80 all fill the same region); 240- and
   255-colour packets are ignored (255 also wedged LAN control); the 2nd header byte (`--hdr 1`) changed nothing.
 - **Active plan: B (DIY scenes via cloud), implemented in `netshow/scene_player.py` + `netshow/cloud.py`.**
-  Countdown uses documented LAN solid colours (5 red/white blinks, then solid GREEN = press play; t=0 at green).
-  Switches go out 0.35 s early; cues thinned to <=8 per 60 s (`data/protected_cues.json` lists cues never dropped).
-  Server auto-selects plan B when layout.json has "stream": false, or with `--scenes`.
+  Countdown uses documented LAN solid colours (red, blue, yellow, green, then blank = press play; t=0 at blank).
+  Switches go out LEAD = 1.0 s early (each cloud call is a fresh HTTPS request: a shared keep-alive connection
+  queued calls into 30-60 s delays); cues thinned to <=8 (some shows 9) per 60 s (`data/protected_cues.json`).
+  Plan B is the server default (`--stream` = old LAN stream mode). Only one run at a time (RLock + per-run stop
+  event; a replaced run must not stop the new run's keep-alive pings).
+  Phone page = netshow/page.html (status bar, full show, one song, timing, update button). Server logs each tap.
 - Needs: Govee API key in `data/govee_api_key` (gitignored; done on the mini PC). DIY scenes uploaded per show, one Govee
   group per song, each titled exactly with its upload name from `data/upload_names.json` (internal scene code -> title):
   Nutrocker = "N1".."N18", Santa show (Wizards) = "S1".."S14", Christmas Eve (Mad Russian) = "C1".."C11",
@@ -83,7 +86,8 @@ Changes are designed in a Claude chat with Michael (previews reviewed there), co
 
 ## Local (untracked) files on the mini PC
 `data/device.json` (remembered net IP, set by any tool's `--ip`; shipped default `data/device.default.json` = 10.5.10.168),
-`data/layout.json` (probe results), `data/audio_offsets.json` (saved timing). `./update` never touches these.
+`data/layout.json` (probe results), `data/timing.json` (saved timing), `data/fullshow.json` (song order),
+`data/intro.m4a` (announcer). `./update` never touches these.
 The net (10.5.10.168) is on a different VLAN from the mini PC: multicast discovery won't work, direct UDP does.
 
 ## Network quirk (found on the real setup)

@@ -1,4 +1,4 @@
-"""Phone remote: python3 -m netshow.server [--port 8765] [--dry-run]
+"""Phone remote: .venv/bin/python -m netshow.server [--port 8765] [--dry-run] [--stream]
 Open http://<mini-pc-ip>:8765 on the phone (over UniFi Teleport). LAN-only; no auth, so do
 not port-forward it to the internet without adding auth.
 """
@@ -12,14 +12,15 @@ PAGE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page.html"
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=8765); ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--scenes", action="store_true", help="force plan B (DIY scenes via cloud)")
+    ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=8765); ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--scenes", action="store_true", help="(default now; kept so old commands still work)")
+    ap.add_argument("--stream", action="store_true", help="old live LAN stream mode (only drives half the H6811)")
     a = ap.parse_args()
     try:
         layout = json.load(open(os.path.join(HERE, "data", "layout.json")))
     except FileNotFoundError:
         layout = {}
         print("No data/layout.json yet (run the probe); using defaults.")
-    if not a.dry_run and layout.get("stream") is False or a.scenes:
+    if not (a.stream or a.dry_run):
         from netshow.scene_player import ScenePlayer
         player = ScenePlayer(); print("Mode: DIY scenes via Govee cloud (plan B)")
     else:
@@ -47,8 +48,12 @@ def main():
         def log_message(self, *x): pass
 
         def _json(self, obj):
-            b = json.dumps(obj).encode(); self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            b = json.dumps(obj).encode()
+            try:
+                self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            except (BrokenPipeError, ConnectionResetError):
+                pass      # the phone went to sleep or the page reloaded mid-reply
 
         def _intro(self):
             """Serve data/intro.m4a with Range support (iPhone Safari needs it to play audio)."""
