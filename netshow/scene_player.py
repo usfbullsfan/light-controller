@@ -26,7 +26,6 @@ MAX_PER_MIN = 8
 MAX_PER_MIN_SHOW = {'wizards': 9, 'cancan': 9, 'deck': 9}  # Govee allows 10/min; these shows need 9 in one stretch
 RED, BLUE, YELLOW, GO = (255, 0, 0), (0, 0, 255), (255, 200, 0), (0, 255, 0)
 COUNTDOWN_S = 4
-WHITE_S = 2.0      # between songs: white this long after a song ends, then blank = press play on the next
 
 
 def countdown_colors():
@@ -185,9 +184,10 @@ class ScenePlayer:
             self._go(sched)
 
     def start_full(self, order=None):
-        """Every song in order. One countdown, then for each song: press play on the BLANK; when the song ends the net
-        goes WHITE for WHITE_S, then BLANK again = press play on the next song (so each song is started by hand and
-        nothing drifts). Song length = the track's duration minus the silence our analysis copy had in front."""
+        """Every song in order, Apple Music playing the playlist straight through. One countdown, press play on the
+        BLANK; each next song is taken to start when the previous track ends: track length (duration minus the
+        silence our analysis copy had in front) + gap_s from data/fullshow.json (default 0). The ± nudge applies to
+        everything after it, so a drift can be corrected live."""
         with self.lock:
             self.stop()
             cfg = fullshow_cfg()
@@ -196,14 +196,13 @@ class ScenePlayer:
             from netshow.config import DATA
             beats = json.load(open(os.path.join(DATA, "analysis", "beats.json")))
             cloud_cues, lan, ts = [], [], 0.0
+            gap = float(cfg.get("gap_s", 0.0))
             for i, key in enumerate(order):
                 off = self.offset(key)
-                if i:
-                    lan.append((ts - WHITE_S, key, ts, off, "WHITE", (255, 255, 255)))
-                    lan.append((ts, key, ts, off, "BLANK", (0, 0, 0)))
-                cloud_cues += _after_blank([(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)], ts)
+                vals = [(ts + off + t, key, ts, off, c, v) for t, c, v in self._vals(key)]
+                cloud_cues += _after_blank(vals, ts) if i == 0 else vals
                 a = beats[shows.SHOWS[key]["song"]]
-                ts += float(a["duration_s"]) - float(a.get("silence_s", 0.0)) + WHITE_S
+                ts += float(a["duration_s"]) - float(a.get("silence_s", 0.0)) + gap
             # across song boundaries too: stay within Govee's per-minute limit (never drop a song's first cue)
             firsts = {round(min(x[0] for x in cloud_cues if x[1] == k), 1) for k in order}
             kept = thin([(x[0], i) for i, x in enumerate(cloud_cues)], 9, keep=firsts)

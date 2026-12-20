@@ -36,13 +36,13 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
   H6811 advertises DIY scenes as type devices.capabilities.dynamic_scene / instance diyScene; set_diy uses what's advertised. `python3 -m netshow.cloud check` reports what's missing.
 - Verified 2026-12-20: API lists the H6811's DIY scenes and switches them (code 200). Round trip from Michael's Mac
   sandbox 630-920 ms; measure from the mini PC before tuning LEAD.
-- Unknown: whether the Govee app plays uploaded GIFs at the GIF's own frame timing or its own speed.
+- Confirmed by Michael on the real net: Govee plays uploaded GIFs at their own frame timing.
 
 ## Full show (added 2026-12-20)
 Phone page "Play full show": the browser plays `data/intro.m4a` (announcer; local only, never committed: the repo is
 public and the bed is from a commercial track), the net shows the opening pageant (DIY scene "I1"), then one countdown;
-Michael presses play on his Apple Music playlist's first song on green and every song follows by track duration
-(`duration_s` in beats.json) + `gap_s`. Order + gap: `data/fullshow.json` (saved from the page; default
+Michael presses play on his Apple Music playlist's first song on the blank and the playlist plays straight through;
+every next song's show starts at previous start + (`duration_s` - `silence_s`) + `gap_s` (default 0). Order + gap: `data/fullshow.json` (saved from the page; default
 `data/fullshow.default.json`). Cues are re-thinned across song boundaries (<=9/min, each song's first cue kept).
 
 ## Step 1 (do this first): probe the real device
