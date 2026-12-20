@@ -40,23 +40,36 @@ def main():
     g.on(True); g.brightness(100); time.sleep(0.5)
     result = {"ip": ip}
 
-    print("\nStep 1: enable streaming and paint everything RED for 4 s")
+    print("\nStep 1: enable streaming and send 255 RED slots for 4 s")
     g.stream(True); time.sleep(0.2)
-    hold(g, [(255, 0, 0)] * 20)
-    if ask("Did the whole net turn solid red? (y/n)") != "y":
+    hold(g, [(255, 0, 0)] * 255)
+    a1 = ask("How much of the net turned red? (all / part / none)")
+    if a1.startswith("n"):
         print("Trying the 16-bit size header variant...")
-        hold(g, [(255, 0, 0)] * 20, size16=True)
-        if ask("Red now? (y/n)") != "y":
+        hold(g, [(255, 0, 0)] * 255, size16=True)
+        a1 = ask("Now? (all / part / none)")
+        if a1.startswith("n"):
             print("Streaming not accepted. Fall back to DIY scene switching (see CLAUDE.md, plan B).")
             g.stream(False); json.dump({**result, "stream": False}, open(os.path.join(HERE, "data", "layout.json"), "w"), indent=2)
             return
         result["size16"] = True
     result["stream"] = True
+    result["red255"] = a1
     kw = {"size16": result.get("size16", False)}
+
+    print("\nStep 1b: how many slots cover the whole net? Each N is sent all red.")
+    for n in (20, 40, 60, 80, 120, 160, 240):
+        hold(g, [(255, 0, 0)] * n, 3, **kw)
+        ans = ask(f"N={n}: whole net red, or how much (e.g. 'all', 'half', 'left quarter')?")
+        result[f"cover{n}"] = ans
+        if ans.startswith("all"):
+            result["slots_full"] = n
+            break
 
     print("\nStep 2: colour count. For each N we send N colours cycling through a rainbow.")
     best = None
-    for n in (8, 12, 20, 40, 60, 120, 240, 255):
+    full = result.get("slots_full", 255)
+    for n in sorted({8, 20, full // 2, full, 2 * full if full < 128 else full} - {0}):
         cols = [RAINBOW[i % len(RAINBOW)] for i in range(n)]
         hold(g, cols, 3, **kw)
         ans = ask(f"N={n}: how many separate colour bands/blocks do you see? (number, or 'same' if it looks like N={best})")
