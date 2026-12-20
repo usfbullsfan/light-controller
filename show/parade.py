@@ -42,8 +42,8 @@ def border(f, t, pal='xmas', n=None):
            [(x, H - 1) for x in range(W - 2, -1, -1)] + [(0, y) for y in range(H - 2, 0, -1)]
     p = CHASE[pal]
     for i, (x, y) in enumerate(ring[:n if n is not None else len(ring)]):
-        if i % 2 == 0:
-            put(f, x, y, p[(i // 2 - t) % len(p)])
+        if y in (0, H - 1) and i % 3 == 0:          # sparse, top and bottom only (borders looked chunky on the net)
+            put(f, x, y, p[(i // 3 - t) % len(p)])
 
 
 # ---------------------------------------------------------------- floats
@@ -343,12 +343,8 @@ def rwg_border(f, t):
 
 
 def sc_merry_christmas(t):
-    """6-frame loop: MERRY (3 frames) then CHRISTMAS (3 frames), letters alternating red/green, inside a chasing
-    red / white / green border."""
+    """6-frame loop: MERRY (3 frames) then CHRISTMAS (3 frames), thin letters alternating red/green (no border)."""
+    from thin import thin_text
     f = blank()
-    rwg_border(f, t)
-    if t % 6 < 3:
-        word(f, MERRY, 2, swap=t % 2)
-    else:
-        narrow_word(f, "CHRISTMAS", 2, swap=t % 2)
+    thin_text(f, "MERRY" if t % 6 < 3 else "CHRISTMAS", 2, swap=t % 2)
     return f

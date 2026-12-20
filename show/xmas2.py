@@ -126,7 +126,8 @@ HO = ["XX  XX  XXXX ", "XX  XX XXXXXX", "XX  XX XX  XX", "XXXXXX XX  XX", "XXXXX
 
 
 def ho_word(f, x0, y0):
-    word(f, HO_W, y0, x0)
+    from thin import thin_text
+    thin_text(f, "HO", y0, x0=x0)
 
 
 def sc_santa_ho(t):
@@ -135,7 +136,7 @@ def sc_santa_ho(t):
     # Santa leans away from the side he shouts on, leaving a 2-px dark gap so the white outline doesn't merge with his beard
     santa(f, {'L': 16, 'R': 9, None: 13}[side], mouth=side is not None, wink=t in (3, 8))
     if side:
-        ho_word(f, 1 if side == 'L' else 26, 2)
+        ho_word(f, 3 if side == 'L' else 28, 2)
     return f
 
 

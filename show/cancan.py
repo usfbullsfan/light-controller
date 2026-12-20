@@ -85,7 +85,8 @@ def sc_october_trees(t):
     """Christmas in October: OCT flashes (red/green, white outline) between plastic trees on store shelves."""
     f = blank()
     if t in (0, 1, 4, 5, 8):
-        word(f, OCT, 2, swap=t % 2)
+        from thin import thin_text
+        thin_text(f, "OCT", 2, swap=t % 2, gap=2)
         return f
     for x in (1, 14, 27):
         plastic_tree(f, x)
@@ -285,8 +286,8 @@ def sc_singers(t):
     notes rising above them."""
     f = blank()
     if t % 4 >= 2:                                                 # alternate with FA LA LA
-        from parade import narrow_word
-        narrow_word(f, "FA LA LA", 2, swap=t % 2)
+        from thin import thin_text
+        thin_text(f, "FA LA LA", 2, swap=t % 2)
         return f
     singers(f, t)
     for k in range(3):
@@ -400,8 +401,8 @@ def snow_globe(f, k):
 def falala_maine_wonderful(i):
     f = blank()
     if i < 4:
-        from parade import narrow_word
-        narrow_word(f, "FA LA LA", 2, swap=i % 2)
+        from thin import thin_text
+        thin_text(f, "FA LA LA", 2, swap=i % 2)
     elif i < 16:
         coast_to_coast(f, i - 4)
     else:
@@ -459,8 +460,8 @@ def curtain(f, k):
 def falala_curtain(i):
     f = blank()
     if i < 9:
-        from parade import narrow_word
-        narrow_word(f, "FA LA LA", 2, swap=i % 2)
+        from thin import thin_text
+        thin_text(f, "FA LA LA", 2, swap=i % 2)
     else:
         curtain(f, i - 9)
     return f

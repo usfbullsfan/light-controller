@@ -67,12 +67,8 @@ def _notes(f, k):
 
 
 def _word(f, w, k, flash=False):
-    from xmas2 import word
-    border(f, k, 'xmas')
-    if flash:
-        for x in range(1, W - 1):
-            put(f, x, 0, [RED, WHITE, GREEN][(x + k) % 3]); put(f, x, 11, [RED, WHITE, GREEN][(x - k) % 3])
-    word(f, WORDS[w], 2, swap=k % 2)
+    from thin import thin_text
+    thin_text(f, w, 2, swap=k % 2)
 
 
 def intro_frame(i):

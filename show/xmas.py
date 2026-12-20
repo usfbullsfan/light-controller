@@ -199,12 +199,12 @@ def tree_burst(t):
 
 def sc_tree_explosion(t):
     """Tree bursts with MERRY / XMAS flashed in between (red/green letters, white outline), like Santa's HO HO HO."""
-    from xmas2 import word, MERRY, XMAS
-    seq = {2: (MERRY, 0), 3: (MERRY, 1), 7: (XMAS, 0), 8: (XMAS, 1)}
+    from thin import thin_text
+    seq = {2: ("MERRY", 0), 3: ("MERRY", 1), 7: ("XMAS", 0), 8: ("XMAS", 1)}
     if t in seq:
-        letters, swap = seq[t]
+        text, swap = seq[t]
         f = blank()
-        word(f, letters, 2, swap=swap)
+        thin_text(f, text, 2, swap=swap)
         return f
     return tree_burst(t)
 
