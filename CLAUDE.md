@@ -13,10 +13,19 @@ the phone plays the song (Apple Music) in the front yard; this controller drives
 4. Cue times in `data/final_cues.json` are **music time = seconds from the first note** (not from file start).
    Per-show lag (tap to first note) lives in `data/audio_offsets.json` (local; default in audio_offsets.default.json); the page has live ±nudge and "keep this timing".
 
-## Status
+## Status (2026-12-20)
 - Scenes, cues and timing were built and reviewed with Michael against preview videos (Nutrocker reviewed closely; Wizards
   = "Santa show", Mad Russian = "Christmas Eve show", both traditional Christmas imagery; no wizards/Russian themes).
-- `netshow/` code is tested only against a fake UDP listener. **Not yet run on the real net.**
+- **Live streaming tested on the real net: NOT viable.** The razer stream only drives the first ~240 LEDs (left half,
+  column-wise, up to col 19 / row ~8-12) regardless of colour count (20/40/80 all fill the same region); 240- and
+  255-colour packets are ignored (255 also wedged LAN control); the 2nd header byte (`--hdr 1`) changed nothing.
+- **Active plan: B (DIY scenes via cloud), implemented in `netshow/scene_player.py` + `netshow/cloud.py`.**
+  Countdown uses documented LAN solid colours (5 red/white blinks, then solid GREEN = press play; t=0 at green).
+  Switches go out 0.35 s early; cues thinned to <=8 per 60 s (`data/protected_cues.json` lists cues never dropped).
+  Server auto-selects plan B when layout.json has "stream": false, or with `--scenes`.
+- Needs: Govee API key in `data/govee_api_key` (gitignored), and the GIFs in `gifs/` uploaded as DIY scenes in the
+  Govee app, each named starting with its code (e.g. "N06 Boogie piano"). `python3 -m netshow.cloud scenes` lists them.
+- Unknown: whether the Govee app plays uploaded GIFs at the GIF's own frame timing or its own speed.
 
 ## Step 1 (do this first): probe the real device
 `python3 -m netshow.probe` (LAN Control must be ON for the net in the Govee app; this host must be on the same L2/VLAN,
@@ -35,7 +44,7 @@ Switch uploaded DIY scenes on cue instead of streaming:
   **Limit: 10 control requests per minute per device**; the densest minute has ~10 cues, so thin cues to <=8/min.
   Cloud latency ~200-400 ms: send each switch ~0.3 s early. Verify the exact v2 endpoint/payload against Govee docs.
 - Or govee2mqtt in HA (DIY scenes need the API key too).
-- The countdown would then be a DIY scene as well.
+- The countdown uses LAN solid colours instead (no DIY scene needed).
 
 ## Later (nice to have)
 - Hubspace smart plugs (path lights/arch/trees, inflatables, left Star Shower) via the community HACS integration, for

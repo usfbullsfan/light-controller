@@ -1,0 +1,108 @@
+"""Govee cloud API v2 (openapi.api.govee.com/router/api/v1): switch uploaded DIY scenes.
+
+API key: put it in data/govee_api_key (one line; gitignored) or the GOVEE_API_KEY env var.
+Limits: 10 control calls per minute per device, 10,000 calls per day. Latency ~0.2-0.4 s.
+
+CLI (run on the mini PC):
+  python3 -m netshow.cloud devices          # find the net's sku/device id (cached)
+  python3 -m netshow.cloud scenes           # list DIY scenes on the net (cached to data/cloud_cache.json)
+  python3 -m netshow.cloud set N06          # switch to the DIY scene whose name starts with N06
+  python3 -m netshow.cloud latency N01 N06  # time a few switches (uses 4 of the 10/min budget)
+"""
+import json, os, sys, time, uuid, urllib.request
+from netshow.config import DATA
+
+BASE = "https://openapi.api.govee.com/router/api/v1"
+CACHE = os.path.join(DATA, "cloud_cache.json")
+
+
+def api_key():
+    k = os.environ.get("GOVEE_API_KEY")
+    if not k:
+        try:
+            k = open(os.path.join(DATA, "govee_api_key")).read().strip()
+        except FileNotFoundError:
+            raise SystemExit("No API key. Save it to data/govee_api_key (one line) or set GOVEE_API_KEY.")
+    return k
+
+
+def _call(method, path, body=None):
+    req = urllib.request.Request(BASE + path, method=method,
+                                 headers={"Govee-API-Key": api_key(), "Content-Type": "application/json"},
+                                 data=json.dumps(body).encode() if body is not None else None)
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.loads(r.read())
+
+
+def _cache():
+    try:
+        return json.load(open(CACHE))
+    except Exception:
+        return {}
+
+
+def _save(c):
+    json.dump(c, open(CACHE, "w"), indent=2)
+
+
+def find_net(refresh=False):
+    c = _cache()
+    if c.get("device") and not refresh:
+        return c["sku"], c["device"]
+    devs = _call("GET", "/user/devices").get("data", [])
+    nets = [d for d in devs if str(d.get("sku", "")).upper().startswith("H681")]
+    if not nets:
+        raise SystemExit("No H681x found on this Govee account. Devices: " + ", ".join(f"{d.get('sku')} {d.get('deviceName')}" for d in devs))
+    d = nets[0]; c.update(sku=d["sku"], device=d["device"], name=d.get("deviceName")); _save(c)
+    return d["sku"], d["device"]
+
+
+def diy_scenes(refresh=False):
+    """Return {scene name: value} for the net's DIY scenes (cached)."""
+    c = _cache()
+    if c.get("diy") and not refresh:
+        return c["diy"]
+    sku, dev = find_net()
+    r = _call("POST", "/device/diy-scenes", {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev}})
+    opts = {}
+    for cap in r.get("payload", {}).get("capabilities", []):
+        for o in cap.get("parameters", {}).get("options", []):
+            opts[o["name"]] = o["value"]
+    c["diy"] = opts; c["diy_instance"] = next((cap.get("instance") for cap in r.get("payload", {}).get("capabilities", [])), "diyScene")
+    _save(c)
+    return opts
+
+
+def scene_value(code):
+    """Match a scene code (e.g. 'N06') to the DIY scene whose name starts with it."""
+    scenes = diy_scenes()
+    for name, v in scenes.items():
+        if name.upper().split()[0].rstrip(":-_") == code.upper() or name.upper().startswith(code.upper() + " ") or name.upper() == code.upper():
+            return v
+    return None
+
+
+def set_diy(value):
+    sku, dev = find_net(); inst = _cache().get("diy_instance", "diyScene")
+    body = {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": dev,
+            "capability": {"type": "devices.capabilities.diy_scene", "instance": inst, "value": value}}}
+    return _call("POST", "/device/control", body)
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] == "devices":
+        print(find_net(refresh=True), _cache().get("name"))
+    elif a[0] == "scenes":
+        for n, v in sorted(diy_scenes(refresh=True).items()):
+            print(f"{n:40s} {v}")
+    elif a[0] == "set":
+        v = scene_value(a[1]); print("value", v); print(set_diy(v) if v is not None else "no DIY scene named " + a[1])
+    elif a[0] == "latency":
+        for code in (a[1:] * 2)[:4]:
+            v = scene_value(code); t = time.time(); r = set_diy(v)
+            print(f"{code}: {1000 * (time.time() - t):.0f} ms  -> {r.get('code', r)}"); time.sleep(3)
+
+
+if __name__ == "__main__":
+    main()

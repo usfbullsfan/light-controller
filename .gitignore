@@ -3,3 +3,5 @@ __pycache__/
 data/device.json
 data/layout.json
 data/audio_offsets.json
+data/govee_api_key
+data/cloud_cache.json

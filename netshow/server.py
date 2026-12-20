@@ -14,7 +14,7 @@ body{margin:0;font:17px system-ui;background:#0c1a14;color:#f3f1ea;padding:16px}
 h1{font-size:26px;margin:0 0 12px}button{font:inherit;width:100%;min-height:64px;margin:6px 0;border:0;border-radius:14px;background:#13261d;color:inherit}
 .go{background:#e5262f;font-weight:700}.row{display:flex;gap:8px}.row button{min-height:52px}#st{color:#ffb21a;margin:10px 0;min-height:44px}
 </style></head><body><h1>Light show</h1>
-<p>Tap a show. The net counts 5-4-3-2-1, then shows a green &#9654;. Press play in Apple Music on the &#9654;.</p>
+<p>Tap a show. The net counts down (5 blinks), then turns <b>solid green</b>: press play in Apple Music on the green.</p>
 SHOWBUTTONS
 <button onclick="api('stop')">Stop</button>
 <div id=st></div>
@@ -24,20 +24,24 @@ SHOWBUTTONS
 <button onclick="api('save')">Keep this timing for next time</button>
 <script>
 async function api(p){try{const r=await fetch('/api/'+p,{method:'POST'});show(await r.json())}catch(e){st.textContent='No connection to the mini PC'}}
-function show(s){st.textContent=s.running?`${s.running} · ${s.t}s · ${s.scene} · nudge ${s.nudge}`:'Idle'}
+function show(s){st.textContent=(s.running?`${s.running} · ${s.t}s · ${s.scene} · nudge ${s.nudge}`:'Idle')+(s.missing&&s.missing.length?` · not uploaded: ${s.missing.join(', ')}`:'')}
 setInterval(async()=>{try{show(await (await fetch('/api/status')).json())}catch(e){}},1000)
 </script></body></html>"""
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=8765); ap.add_argument("--dry-run", action="store_true")
+    ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=8765); ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--scenes", action="store_true", help="force plan B (DIY scenes via cloud)")
     a = ap.parse_args()
     try:
         layout = json.load(open(os.path.join(HERE, "data", "layout.json")))
     except FileNotFoundError:
         layout = {}
         print("No data/layout.json yet (run the probe); using defaults.")
-    player = Player(NullSender() if a.dry_run else Sender(layout), layout)
+    if not a.dry_run and layout.get("stream") is False or a.scenes:
+        from netshow.scene_player import ScenePlayer
+        player = ScenePlayer(); print("Mode: DIY scenes via Govee cloud (plan B)")
+    else:
+        player = Player(NullSender() if a.dry_run else Sender(layout), layout); print("Mode: live LAN stream")
     buttons = "".join(f'<button class=go onclick="api(\'start?show={k}\')">{v["title"]}</button>' for k, v in shows.SHOWS.items())
     page = PAGE.replace("SHOWBUTTONS", buttons).encode()
 
