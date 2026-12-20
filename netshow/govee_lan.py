@@ -70,9 +70,11 @@ class Govee:
 
     # razer stream
     @staticmethod
-    def packet(command, data, size16=False):
+    def packet(command, data, size16=False, hdr=None):
         n = len(data)
         head = [0xBB, (n >> 8) & 0xFF, n & 0xFF] if size16 else [0xBB, 0x00, n & 0xFF]
+        if hdr is not None:  # experimental: force the 2nd header byte (zone/half selector?)
+            head[1] = hdr & 0xFF
         body = head + [command] + list(data)
         x = 0
         for b in body:
@@ -85,12 +87,12 @@ class Govee:
     def stream(self, enable=True):
         self._razer(self.packet(0xB1, [1 if enable else 0]))
 
-    def frame(self, colors, gradient=False, size16=False):
+    def frame(self, colors, gradient=False, size16=False, hdr=None):
         """colors: list of (r,g,b). Sends one razer colour packet."""
         data = [1 if gradient else 0, len(colors) & 0xFF]
         for r, g, b in colors:
             data += [r & 0xFF, g & 0xFF, b & 0xFF]
-        self._razer(self.packet(0xB0, data, size16=size16))
+        self._razer(self.packet(0xB0, data, size16=size16, hdr=hdr))
 
 
 assert base64.b64encode(Govee.packet(0xB1, [1])).decode() == "uwABsQEK"
