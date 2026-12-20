@@ -37,7 +37,7 @@ def main():
             print("No H681x found. Is LAN Control on, and is this machine on the same network/VLAN as the net?")
             return
         ip = resolve_ip(nets[0]["ip"])
-    g = Govee(ip)
+    g = Govee(ip); g.wake(); g.keepalive()
     print("status:", g.status())
     g.on(True); g.brightness(100); time.sleep(0.5)
     result = {"ip": ip}

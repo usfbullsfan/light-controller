@@ -13,7 +13,7 @@ Razer stream (reverse engineered by OpenRGB / SignalRGB; NOT documented by Govee
   UNKNOWN for the H6811 (480 LEDs): count is one byte (max 255) and the second header byte
   may be a high size byte. probe.py tests these variants on the real device.
 """
-import base64, json, socket, time
+import base64, json, socket, subprocess, threading, time
 
 PORT_SCAN, PORT_REPLY, PORT_CMD = 4001, 4002, 4003
 MCAST = "239.255.255.250"
@@ -47,6 +47,26 @@ class Govee:
     def __init__(self, ip):
         self.ip = ip
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._ka_stop = None
+
+    # The net sits on another VLAN behind the UniFi gateway. Its LAN path goes quiet (ARP aging /
+    # Wi-Fi power-save) and UDP is silently dropped until something like a ping wakes it.
+    # wake() primes the path; keepalive() keeps it warm while streaming.
+    def wake(self, count=2):
+        subprocess.run(["ping", "-c", str(count), "-W", "1", self.ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def keepalive(self, every=2.0):
+        self.stop_keepalive()
+        stop = threading.Event(); self._ka_stop = stop
+
+        def run():
+            while not stop.wait(every):
+                subprocess.run(["ping", "-c", "1", "-W", "1", self.ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        threading.Thread(target=run, daemon=True).start()
+
+    def stop_keepalive(self):
+        if self._ka_stop:
+            self._ka_stop.set(); self._ka_stop = None
 
     def cmd(self, cmd, data):
         self.sock.sendto(json.dumps({"msg": {"cmd": cmd, "data": data}}).encode(), (self.ip, PORT_CMD))

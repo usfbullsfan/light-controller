@@ -41,6 +41,7 @@ class Sender:
         self.map = slot_cells(layout.get("order", "columns_lr_bt"), self.n)
 
     def begin(self):
+        self.g.wake(); self.g.keepalive()
         self.g.on(True); self.g.brightness(100); self.g.stream(True)
 
     def send(self, frame):
@@ -53,7 +54,7 @@ class Sender:
         self.g.frame(cols, size16=self.size16)
 
     def end(self):
-        self.g.stream(False)
+        self.g.stream(False); self.g.stop_keepalive()
 
 
 class NullSender:

@@ -24,6 +24,7 @@ def main():
     a = ap.parse_args()
     ip = resolve_ip(a.ip); print("net:", ip)
     g = Govee(ip)
+    g.wake(); g.keepalive()
     if a.init:
         g.on(True); time.sleep(0.3); g.brightness(100); time.sleep(0.3)
     g.stream(True); time.sleep(0.3)
@@ -48,6 +49,7 @@ def main():
         time.sleep(1.0 / a.fps)
     if not a.keep:
         g.stream(False); time.sleep(1.0)
+    g.stop_keepalive()
     print(f"\ndone: {sent} frames at {a.fps} fps, {len(cols) * 3 + 7} bytes each")
 
 

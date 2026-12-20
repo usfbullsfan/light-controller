@@ -61,3 +61,8 @@ Changes are designed in a Claude chat with Michael (previews reviewed there), co
 `data/device.json` (remembered net IP, set by any tool's `--ip`; shipped default `data/device.default.json` = 10.5.10.168),
 `data/layout.json` (probe results), `data/audio_offsets.json` (saved timing). `./update` never touches these.
 The net (10.5.10.168) is on a different VLAN from the mini PC: multicast discovery won't work, direct UDP does.
+
+## Network quirk (found on the real setup)
+After a few LAN commands the net stops responding to UDP from the mini PC (the Govee app still works via cloud) until it
+is pinged. Cause: cross-VLAN path via the UniFi gateway going stale (ARP aging and/or the device's Wi-Fi power-save).
+`Govee.wake()` pings before streaming and `Govee.keepalive()` pings every 2 s while streaming (used by paint, probe, sender).
