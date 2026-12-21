@@ -1,6 +1,6 @@
-"""Opening pageant for the full show, timed to the announcer intro (data/intro.m4a, ~25 s).
+"""Opening pageant for the full show, timed to the announcer intro (data/intro.m4a: local only, ~25 s).
 Electrical-parade style: bulbs chasing on black, building to FRONT / YARD / LIGHT / SHOW on the spoken words.
-Frame times (seconds) are in INTRO_SECS; the words land on Michael's reading (aligned from his recording)."""
+Frame times (seconds) are in INTRO_SECS, aligned to the announcer audio."""
 from xmas2 import *
 from parade import border, lit, chase, mask_of, CHASE, HOUSE, big_tree, sc_star_float
 import nutrocker2 as n2
@@ -82,7 +82,7 @@ def intro_frame(i):
     elif i < 10:
         _spotlights(f, i)
     elif i < 13:
-        return sc_star_float(i)                                 # "spectacular festive pageant": a lit float
+        return sc_star_float(i)                                 # a lit float
     elif i < 16:
         _night(f, i)
     elif i < 20:
@@ -95,8 +95,7 @@ def intro_frame(i):
     return f
 
 
-# 0 music | 2.8 "Ladies and gentlemen" | 4.2 "happy place" | 6.8 "Remy proudly presents" | 8.8 "pageant" |
-# 11.5 "nighttime music" | 14.3 "sparkling lights" | 16.7 "classic and new sounds" | 18.75 FRONT 19.59 YARD
+# frame groups follow the announcer phrase by phrase; the last four words land on FRONT / YARD / LIGHT / SHOW
 # 20.35 LIGHT 20.77 SHOW | then the four words cycle with a flashing border until the countdown takes over
 # frame 0 is held 0.8 s longer: the time between the opening appearing on the net and tapping Start announcer
 INTRO_SECS = [1.5] + [0.7] * 3 +  [0.68] * 2 + [1.31] * 2 + [1.0] * 2 + [0.9] * 3 + [0.93] * 3 + [0.6] * 4 + [0.68] * 3 + \
