@@ -130,13 +130,20 @@ def ho_word(f, x0, y0):
     thin_text(f, "HO", y0, x0=x0)
 
 
+HO_TEXT = [None, "HO", "HO HO", "HO HO HO", "HO HO HO", None, "HO", "HO HO", "HO HO HO", None]
+
+
 def sc_santa_ho(t):
+    """Santa laughing, then HO / HO HO / HO HO HO building up on its own (one word per beat, thin letters, H red /
+    O green), then Santa again. Text and Santa never share a frame: 'HO (Santa) HO' read as 'NO HO'."""
     f = blank()
-    side = HO_SEQ[t]
-    # Santa leans away from the side he shouts on, leaving a 2-px dark gap so the white outline doesn't merge with his beard
-    santa(f, {'L': 16, 'R': 9, None: 13}[side], mouth=side is not None, wink=t in (3, 8))
-    if side:
-        ho_word(f, 3 if side == 'L' else 28, 2)
+    text = HO_TEXT[t]
+    if text is None:
+        santa(f, 13, mouth=True, wink=t in (5, 9))
+        return f
+    from thin import thin_text, T4, _width
+    x0 = (W - _width("HO HO HO", T4, 1)) // 2            # fixed start: each HO appears to the right of the last
+    thin_text(f, text, 2, gap=1, x0=x0, swap=1 if t == 4 else 0)
     return f
 
 
