@@ -137,7 +137,7 @@ B = {
     'B03': ('Mistletoe couple', frames(rk.sc_mistletoe_couple), 1),
     'B04': ('Pumpkin pie', frames(rk.sc_pumpkin_pie), 1),
     'B05': ('Carolers', frames(rk.sc_carolers), 1),
-    'B06': ('Hearts', frames(rk.sc_hearts), 0.5),
+    'B06': ('Heart grows three sizes', [rk.growing_heart(i) for i in range(len(rk.HEART_SECS))], rk.HEART_SECS),
     'B07': ('Voices singing', frames(rk.sc_voices), 1),
     'B08': ('Holly', frames(rk.sc_holly), 1),
     'B09': ('Happy holiday', [rk.sc_happy_holiday(t) for t in range(4)], 2),

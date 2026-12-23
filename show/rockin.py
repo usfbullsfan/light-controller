@@ -59,8 +59,22 @@ def sc_rocking_tree(t):
     return f
 
 
-GIRL = [" YY ", " SS ", "RRRR", "RRRR", "RRRRR", "RRRRRR", " S  S"]
-BOY = [" NN ", " SS ", "GGGG", "GGGG", "GGGG", " BB ", " BB "]
+GIRL = ["  YYY  ",
+        " YSSSY ",
+        " YSSSY ",
+        " RRRRR ",
+        "  RRR  ",
+        " RRRRR ",
+        "RRRRRRR",
+        "  S S  "]
+BOY = [" NNN ",
+       " SSS ",
+       " SSS ",
+       "GGGGG",
+       "GGGGG",
+       " BBB ",
+       " B B ",
+       " B B "]
 
 
 def sc_mistletoe_couple(t):
@@ -68,30 +82,26 @@ def sc_mistletoe_couple(t):
     f = blank()
     spr(f, fl.MISTLETOE, 15, 0)
     lean = 1 if t % 4 in (1, 2) or t >= 6 else 0
-    spr(f, GIRL, 12 + lean, 5)
-    spr(f, BOY, 24 - lean, 5)
+    spr(f, GIRL, 11 + lean, 4)
+    spr(f, BOY, 24 - lean, 4)
     if t >= 6:
         for k, x in enumerate((3, 32)):
             spr(f, fl.HEART_S, x, 5 - ((t + k) % 2), X=[RED, MAG][k])
     return f
 
 
-PIE = ["      WWW       ",
-       "     WWWWW      ",
-       "  YYYYYYYYYYYY  ",
-       " YOOOOOOOOOOOOY ",
-       " YOOOOOOOOOOOOY ",
-       "  YYYYYYYYYYYY  ",
-       "   WWWWWWWWWW   "]
+PIE = ["           WWW      ",
+       "          WWWWW  YY ",
+       "        OOOOOOOOOYY ",
+       "    OOOOOOOOOOOOOYY ",
+       "OOOOOOOOOOOOOOOOOYY ",
+       "YYYYYYYYYYYYYYYYYYY "]
 
 
 def sc_pumpkin_pie(t):
-    """'Later we'll have some pumpkin pie': a pumpkin pie with whipped cream on top, steam rising."""
+    """'Later we'll have some pumpkin pie': a slice of pumpkin pie (crust under and behind) with whipped cream."""
     f = blank()
-    spr(f, PIE, 12, 4)
-    for k, x0 in enumerate((15, 24)):
-        ph = (t + k) % 2
-        put(f, x0 + ph, 2, WHITE); put(f, x0 + 1 - ph, 1, WHITE); put(f, x0 + ph, 0, WHITE)
+    spr(f, PIE, 11, 3 + (t % 2) * 0)
     return f
 
 
@@ -109,18 +119,41 @@ def sc_carolers(t):
     return f
 
 
-def sc_hearts(t):
-    """'You will get a sentimental feeling': hearts floating up."""
+HEART_XS = ["X X", "XXX", " X "]
+HEART_XL = [" XXX   XXX ",
+            "XXXXX XXXXX",
+            "XXXXXXXXXXX",
+            "XXXXXXXXXXX",
+            "XXXXXXXXXXX",
+            " XXXXXXXXX ",
+            "  XXXXXXX  ",
+            "   XXXXX   ",
+            "    XXX    ",
+            "     X    "]
+
+
+def growing_heart(i):
+    """'Sentimental feeling': a little heart that grows three sizes, then glows and pulses, holly in the corners."""
     f = blank()
-    for k in range(5):
-        x = 2 + k * 8
-        p = (t + k * 2) % 10
-        y = 11 - p * 1.4
-        if k % 2 == 0:
-            spr(f, fl.HEART, x, y, X=[RED, MAG, PINK][k % 3])
-        else:
-            spr(f, fl.HEART_S, x + 1, y, X=[PINK, RED][k % 2])
+    for x in (0, 34):
+        spr(f, HOLLY, x, 0)
+    for k, (x, y) in enumerate(((3, 9), (36, 9), (7, 5), (32, 5))):
+        if (k + i) % 2 == 0:
+            put(f, x, y, [GREEN, WHITE][k % 2])
+    size = min(i, 3)
+    big = size == 3 and i % 2 == 1
+    hearts = [(HEART_XS, 18, 5), (fl.HEART_S, 17, 4), (fl.HEART, 16, 3), (HEART_XL, 14, 1)]
+    if big:
+        hearts[3] = (HEART_XL, 14, 1)
+    rows, x, y = hearts[size]
+    spr(f, rows, x, y, X=RED)
+    if size == 3 and i % 2 == 1:
+        for k, (sx, sy) in enumerate(((11, 2), (28, 2), (10, 8), (29, 8))):
+            sparkle(f, sx, sy, [GOLD, WHITE][k % 2])
     return f
+
+
+HEART_SECS = [1.0, 1.0, 1.0] + [0.42] * 10 + [3.0]
 
 
 def sc_voices(t):
@@ -146,10 +179,12 @@ def sc_holly(t):
             y = 1 + 2.5 * math.sin(math.pi * (x - x0) / 10)
             put(f, x, y, GREEN)
         spr(f, HOLLY, x0 + 2, 3, R=RED if (k + t) % 2 else (255, 60, 60))
-    if t >= 4:
-        for k, (x, y) in enumerate(((5, 9), (15, 10), (25, 9), (35, 10))):
-            if (k + t) % 2 == 0:
-                sparkle(f, x, y, GOLD)
+    m = max(0, min(4, t - 3))                               # second row: red/white tinsel swags
+    for k in range(m):
+        x0 = k * 10 + 5
+        for x in range(x0 - 5, x0 + 5):
+            y = 8 + 2.2 * math.sin(math.pi * (x - x0 + 5) / 10)
+            put(f, x, y, RED if (x + t) % 2 else WHITE)
     return f
 
 
@@ -161,16 +196,30 @@ def sc_happy_holiday(t):
 
 
 DANCE = [
-    [" SS  ", " SS  ", "XXXX ", "XXXXX", "XXXX ", " X X ", "X   X", "X   X"],
-    ["  SS ", "  SS ", " XXXX", "XXXXX", " XXXX", " X X ", "  X X", " X  X"],
+    ["   SS   ",
+     "   SS   ",
+     " XXXXXX ",
+     "X XXXX X",
+     "   XX   ",
+     "  XXXX  ",
+     "  X  X  ",
+     " X    X "],
+    ["X  SS  X",
+     " X SS X ",
+     "  XXXX  ",
+     "   XX   ",
+     "   XX   ",
+     "  XXXX  ",
+     "  X  X  ",
+     "  X  X  "],
 ]
 
 
 def sc_twist(t):
     """'Everyone dancing merrily': four dancers doing the twist, alternating poses on the beat."""
     f = blank()
-    for k, (x, c) in enumerate(((3, RED), (13, GREEN), (23, MAG), (33, CYAN))):
-        spr(f, DANCE[(t + k) % 2], x, 4 - ((t + k) % 2), X=c)
+    for k, (x, c) in enumerate(((1, RED), (11, GREEN), (21, MAG), (31, CYAN))):
+        spr(f, DANCE[(t + k) % 2], x, 3 + ((t + k) % 2), X=c)
     return f
 
 
@@ -205,10 +254,10 @@ def sc_sax(t):
     """Sax solo: a gold saxophone rocking, notes pouring out of the bell."""
     f = blank()
     tilt = [0, 1, 0, -1][t % 4]
-    spr(f, SAX, 12 + tilt, 1)
+    spr(f, SAX, 16 + tilt, 1, flip=True)                     # bell on the left
     for k in range(3):
         p = (t + k * 2) % 6
-        note(f, 25 + p * 2, 6 - p, NOTE_C[(k + t) % len(NOTE_C)])
+        note(f, 12 - p * 2, 6 - p, NOTE_C[(k + t) % len(NOTE_C)])
     return f
 
 
