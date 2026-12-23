@@ -640,22 +640,23 @@ def snow_globe2(f, k):
             put(f, sx, sy + (k % 2), WHITE)
 
 
-TAKEOUT2 = ["     YYYYYY     ",
-            "    Y      Y    ",
-            "   Y        Y   ",
-            "WWWWWWWWWWWWWWWW",
-            " WWWWWWWWWWWWWW ",
-            " WWWRRRRRRRRWWW ",
-            "  WWRRRRRRRRWW  ",
-            "  WWWWWWWWWWWW  ",
-            "   WWWWWWWWWW   ",
-            "   WWWWWWWWWW   "]
+TAKEOUT2 = ["       YYYYYYYY       ",
+            "     YY        YY     ",
+            "    Y            Y    ",
+            "   Y   WWWW  WWWW  Y  ",
+            "   Y  WWWWWWWWWWWW Y  ",
+            "   YWWWWWWWWWWWWWWWY  ",
+            "    WWWWWWWRRWWWWWW   ",
+            "     WWWWWRRRRWWWWW   ",
+            "     WWWWWWRRWWWWWW   ",
+            "      WWWRRRRRRWWW    ",
+            "      WWWWRRRRWWWW    ",
+            "      WWWWWWWWWWWW    "]
 
 
 def sc_takeout(t):
-    """A big Chinese takeout box: white, wide at the top, gold wire handle with a big hole, red band, chopsticks."""
+    """Classic Chinese takeout box: white, folded flaps on top, wire handle arching over, red pagoda on the front;
+    it rocks side to side."""
     f = blank()
-    hop = t % 2
-    spr(f, TAKEOUT2, 12, 1 - hop)
-    line(f, 29, 4 - hop, 34, 0 - hop, GOLD); line(f, 31, 4 - hop, 36, 0 - hop, GOLD)
+    spr(f, TAKEOUT2, 9 + t % 2, 0)
     return f
