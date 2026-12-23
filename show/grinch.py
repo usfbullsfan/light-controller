@@ -884,3 +884,21 @@ def eyes_in_dark(i):
 
 
 EYES_SECS = [1.0, 0.2, 1.1, 0.2, 0.9, 0.7, 0.5, 3.0]
+
+
+SLY = {     # left eye; the right one is mirrored. Brow slants down toward the middle, eye narrow and pointed.
+    'open':   ["XX         ", " XXX       ", "   XXXX    ", "XX    XXXX ", "XXXXXX   XX", " XXXXXXXXX ", "   XXXXX   "],
+    'narrow': ["XX         ", " XXX       ", "   XXXX    ", "      XXXX ", "XXXXXXXXXXX", "  XXXXXXX  ", "           "],
+    'slit':   ["XX         ", " XXX       ", "   XXXX    ", "      XXXX ", "           ", " XXXXXXXXX ", "           "],
+    'shut':   ["           "] * 7,
+}
+
+
+def sly_eyes(i):
+    """Fade-out: two sly, slanted white eyes with angry brows glaring out of the dark, blinking slowly, narrowing,
+    then closing."""
+    f = blank()
+    st = EYE_SEQ[min(i, len(EYE_SEQ) - 1)]
+    spr(f, SLY[st], 6, 2, X=WHITE)
+    spr(f, [r[::-1] for r in SLY[st]], 23, 2, X=WHITE)
+    return f
