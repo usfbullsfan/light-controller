@@ -37,7 +37,7 @@ T3 = {
     'H': ["X X", "X X", "X X", "XXX", "X X", "X X", "X X", "X X"],
     'I': ["X"] * 8,
     'K': ["X X", "X X", "X X", "XX ", "XX ", "X X", "X X", "X X"],
-    'N': ["X X", "XXX", "XXX", "XXX", "X X", "X X", "X X", "X X"],
+    'N': ["X  X", "XX X", "XX X", "X XX", "X XX", "X  X", "X  X", "X  X"],   # 4 wide: a 3-wide N reads as M
     'O': ["XXX", "X X", "X X", "X X", "X X", "X X", "X X", "XXX"],
     'M': T4['M'],
     'R': ["XX ", "X X", "X X", "XX ", "X X", "X X", "X X", "X X"],
