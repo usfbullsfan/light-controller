@@ -8,11 +8,9 @@ from shows import ALL, frame_secs
 from lib import to_img
 
 def delays(secs):
-    """GIF delays are in 10 ms steps: spread the rounding so the total stays exact."""
-    out, acc, done = [], 0.0, 0
-    for s in secs:
-        acc += s * 100; d = round(acc) - done; done += d; out.append(d * 10)
-    return out
+    """GIF delays in 10 ms steps, corrected for the net's per-frame delay and slow clock (tools/govee_timing.py)."""
+    from govee_timing import compensate
+    return [d for _, d in compensate([(None, s) for s in secs], drop=False)]
 
 def save(code, path):
     ims = [to_img(f) for f in ALL[code][1]]

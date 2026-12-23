@@ -35,11 +35,8 @@ for f, d in frames:
         merged[-1][1] += d
     else:
         merged.append([f, d])
-ims, delays, acc, done = [], [], 0.0, 0
-for f, d in merged:
-    acc += d * 100; dd = round(acc) - done
-    if dd <= 0:
-        continue
-    done += dd; ims.append(to_img(f)); delays.append(dd * 10)
+from govee_timing import compensate                    # the net adds ~9 ms/frame and runs ~1.3 % slow
+comp = compensate(merged)
+ims, delays = [to_img(f) for f, _ in comp], [d for _, d in comp]
 ims[0].save(out, save_all=True, append_images=ims[1:], duration=delays, loop=0, disposal=1, optimize=False)
-print(f'{key}: {len(ims)} frames, {sum(delays)/1000:.1f} s, {os.path.getsize(out)/1e6:.2f} MB -> {out}')
+print(f'{key}: {len(ims)} frames, GIF {sum(delays)/1000:.1f} s (net-corrected), {os.path.getsize(out)/1e6:.2f} MB -> {out}')
