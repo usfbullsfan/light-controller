@@ -212,20 +212,26 @@ KID_S = [" S ", "XXX", "XXX", "B B"]                            # small kid, far
 SNOWMAN_S = [" W ", "WWW", "WWW"]
 
 
+def hill_top(x):
+    """Height of the snowy hills (row of the snow surface) at column x: two big rolling hills."""
+    return min(11 - 6 * math.exp(-((x - 10) / 7.5) ** 2), 11 - 4.5 * math.exp(-((x - 30) / 6.5) ** 2), 10.5)
+
+
 def sc_snow_play(t):
-    """'...cuz school's out': a snowy field, kids playing in the distance (snowball fight, a snowman), snow falling."""
+    """'...cuz school's out': rolling snowy hills, kids sledding down them, snow falling."""
     f = blank()
     for x in range(W):
-        put(f, x, 11, WHITE)                                 # snowy ground
-    snow(f, t, n=7, seed=21)
-    spr(f, SNOWMAN_S, 18, 8)
-    put(f, 19, 7, ORG)
-    for k, (x, c) in enumerate(((6, RED), (11, GREEN), (27, BLUE), (32, MAG))):
-        hop = 1 if (t + k) % 3 == 0 else 0
-        spr(f, KID_S, x, 7 - hop, X=c)
-    p = t % 5                                                # snowball flying back and forth
-    bx = 9 + p * 5 if (t // 5) % 2 == 0 else 29 - p * 5
-    put(f, bx, 6 - (2 if p in (1, 2, 3) else 0) + (1 if p == 2 else 0) * 0, WHITE)
+        top = round(hill_top(x))
+        for y in range(top, H):
+            f[y][x] = WHITE if y == top or (x + y) % 2 == 0 else (200, 220, 255)
+    snow(f, t, n=8, seed=21)
+    for k, (start, c) in enumerate(((10, RED), (30, GREEN))):          # two sledders sliding down the right side
+        x = start + (t * 2 + k * 3) % 9
+        y = round(hill_top(x)) - 2
+        spr(f, ["S ", "XX", "YYY"], x, y, X=c)
+    spr(f, [" S ", "XXX", "B B"], 2, round(hill_top(3)) - 3, X=MAG)    # a kid waving at the bottom
+    if t % 2:
+        put(f, 1, round(hill_top(3)) - 3, SK)
     return f
 
 
