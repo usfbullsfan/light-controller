@@ -5,6 +5,7 @@ import nutrocker2 as n2
 import parade as pd
 import cancan as cc
 import intro as it
+import fancy as fl
 
 X = {
     'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
@@ -99,7 +100,36 @@ K = {
 }
 # Opening pageant for the full show, timed to the announcer intro (data/intro.m4a)
 I = {'I01': ('Light show opening', [it.intro_frame(i) for i in range(it.INTRO_FRAMES)], it.INTRO_SECS)}
-ALL = {**N, **X, **P, **K, **I}
+# Fancy Like Christmas (Walker Hayes); bpf in half-beats of 0.3715 s (161.5 bpm grid)
+L = {
+    'L01': ('Bouncing lights', frames(fl.sc_bounce_lights), 1),
+    'L02': ('Fancy like Xmas words', [fl.sc_fancy_words(t) for t in range(6)], 2),
+    'L03': ('Jingle bells swing', frames(fl.sc_bells), 1),
+    'L04': ('Santa laughs', frames(fl.sc_santa_laugh), 1),
+    'L05': ('Mistletoe hearts', frames(fl.sc_mistletoe), 1),
+    'L06': ('Christmas diva karaoke', frames(fl.sc_diva), 1),
+    'L07': ('Peppermint mocha', frames(fl.sc_coffee), 1),
+    'L08': ('Fancy like Christmas', [fl.fancy_chorus(i) for i in range(len(fl.FANCY_CHORUS_SECS))], fl.FANCY_CHORUS_SECS),
+    'L09': ('Tree and nutcracker', frames(fl.sc_tree_nutcracker), 1),
+    'L10': ('Candy cane', frames(fl.sc_candy_cane), 1),
+    'L11': ('Birthday star', frames(fl.sc_birthday_star), 1),
+    'L12': ('Blow-up snowman', [fl.blowup(i) for i in range(len(fl.BLOWUP_SECS))], fl.BLOWUP_SECS),
+    'L13': ('Apple, bee, gift card', [fl.apple_bee_card(i) for i in range(len(fl.APPLE_BEE_SECS))], fl.APPLE_BEE_SECS),
+    'L14': ('Naughty', frames(fl.sc_naughty), 1),
+    'L15': ('Dance bars', frames(fl.sc_dance_bars), 1),
+    'L16': ('Matching jammies', frames(fl.sc_jammies), 1),
+    'L17': ('Movie night house', frames(fl.sc_movie_house), 1),
+    'L18': ('New phone', [fl.phone_drop(i) for i in range(len(fl.PHONE_SECS))], fl.PHONE_SECS),
+    'L19': ('Traffic', frames(fl.sc_traffic), 1),
+    'L20': ('Office windows', frames(fl.sc_office), 1),
+    'L21': ('Delivery boxes', [fl.boxes(i) for i in range(len(fl.BOXES_SECS))], fl.BOXES_SECS),
+    'L22': ('Lamp on', [fl.lamp(i) for i in range(len(fl.LAMP_SECS))], fl.LAMP_SECS),
+    'L23': ('Lights trip the breaker', [fl.breaker(i) for i in range(len(fl.BREAKER_SECS))], fl.BREAKER_SECS),
+    'L24': ('Kissing Santa', frames(fl.sc_kiss_santa), 1),
+    'L25': ('Ooh build', [fl.sc_sweep_up(t) for t in range(6)], 1),
+    'L26': ('Fancy finale', [fl.finale(i) for i in range(len(fl.FINALE_SECS))], fl.FINALE_SECS),
+}
+ALL = {**N, **X, **P, **K, **I, **L}
 
 NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
             (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),
@@ -121,6 +151,7 @@ SHOWS = {
     'madrussian': dict(title="A Mad Russian's Christmas (Christmas Eve show)", song='mad_russian', cues=RUS_CUES, bar=4 * 0.441),
     'deck': dict(title='Deck the Halls (parade)', song='deck_the_halls_mannheim', cues=[], bar=4 * 0.3715),
     'cancan': dict(title='Christmas Can-Can', song='christmas_can-can', cues=[], bar=4 * 0.395),
+    'fancy': dict(title='Fancy Like Christmas', song='fancy_like', cues=[], bar=8 * 0.3715),
 }
 
 
@@ -132,7 +163,7 @@ def scenes_for(key):
     return {c: ALL[c] for c in sorted(codes)}
 
 
-BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395}
+BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715}
 
 
 
@@ -141,7 +172,7 @@ def frame_secs(code):
     name, frs, bpf = ALL[code]
     if isinstance(bpf, list):
         return list(bpf)
-    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
+    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
     return [beat * bpf] * len(frs)
 
 
