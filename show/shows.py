@@ -93,7 +93,7 @@ K = {
     'K13': ('Singers', frames(cc.sc_singers), 1),
     'K14': ('Menorah lighting', frames(cc.sc_menorah_lighting), [0.4] + [0.6] * 8 + [2.0]),
     'K15': ('Holiday trio', frames(cc.sc_holiday_trio), 2),
-    'K16': ('Fa la la coast to coast', [cc.falala_maine_wonderful(i) for i in range(24)], cc.FALALA_SECS),
+    'K16': ('Fa la la coast to coast', [cc.falala_maine_wonderful(i) for i in range(len(cc.FALALA_SECS))], cc.FALALA_SECS),
     'K17': ('Takeout', [cc.sc_takeout(t) for t in range(2)], 1),
     'K18': ('Fa la la then curtain', [cc.falala_curtain(i) for i in range(17)], cc.FALALA_CURTAIN_SECS),
 }

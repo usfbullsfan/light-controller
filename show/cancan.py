@@ -468,3 +468,194 @@ def falala_curtain(i):
 
 
 FALALA_CURTAIN_SECS = [0.4] * 9 + [0.8] * 7 + [2.3]     # 2:08.25 fa la la -> 2:11.85 curtain closes -> menorah
+
+
+# =====================================================================================================================
+# Redo for the real net (Dec 22): it renders much chunkier than crisp dots, so: few big objects, 1-px lit lines on
+# black, holes/gaps >= 2-3 px, no tiny interior detail, no stray white specks. Checked with tools/netsim.py.
+THIN_NOTE = ["  XX ", "  X X", "  X  ", "  X  ", "XXX  ", "XX   "]
+
+
+def note(f, x, y, c):
+    spr(f, THIN_NOTE, x, y, X=c)
+
+
+def sc_harmony_notes(t):
+    """A cappella intro: four thin notes drifting up, no specks."""
+    f = blank()
+    for k in range(4):
+        x = 3 + k * 10
+        y = 11 - ((t + k * 2.5) % 10) * 1.4
+        note(f, x, y, [RED, GREEN, GOLD, CYAN][k])
+    return f
+
+
+def sc_christmas_cheer(t):
+    f = blank()
+    big_tree(f, 19, t)
+    for k, (x0, dirx) in enumerate(((11, -1), (26, 1))):
+        p = (t + k * 5) % 10
+        note(f, x0 + dirx * p * 1.0 - (4 if dirx < 0 else 0), 5 - p * 0.5, [RED, GREEN, GOLD, CYAN][(t // 2 + k) % 4])
+    return f
+
+
+BAG2 = [" XXXX ", "X    X", "X    X", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX"]
+
+
+def sc_shopping_bags(t):
+    """Three big shopping bags with big hollow handles (hole 4 x 2), hopping in turn."""
+    f = blank()
+    for k, (x, c) in enumerate(((2, RED), (16, GREEN), (30, GOLD))):
+        rows = [r if i >= 3 else " " + r for i, r in enumerate(BAG2)]
+        spr(f, rows, x, 3 - (1 if (t + k) % 3 == 0 else 0), X=c)
+    return f
+
+
+BOOM = ["   XXXXXXXXXXXXXXXX   ",
+        "   X              X   ",
+        "   X              X   ",
+        "BBBBBBBBBBBBBBBBBBBBBB",
+        "BYYYYBBBBBBBBBBBBYYYYB",
+        "BYYYYBBBBWWWWBBBBYYYYB",
+        "BYYYYBBBBBBBBBBBBYYYYB",
+        "BBBBBBBBBBBBBBBBBBBBBB"]
+
+
+def sc_radio_repeat(t):
+    """Boombox with a big hollow handle (hole 14 x 2), speakers pulsing, thin notes coming out both sides."""
+    f = blank()
+    spr(f, BOOM, 9, 2, X=WHITE, Y=GOLD if t % 2 == 0 else RED)
+    for k, x in enumerate((2, 34)):
+        p = (t + k * 5) % 10
+        note(f, x, 6 - p * 0.6, [RED, GREEN, GOLD, CYAN][(k + t // 3) % 4])
+    return f
+
+
+CART2 = ["X               ",
+         " X              ",
+         "  XXXXXXXXXXXXXX",
+         "  X            X",
+         "   X          X ",
+         "    X        X  ",
+         "     XXXXXXXXX  ",
+         "     X       X  ",
+         "    RR      RR  "]
+
+
+def sc_mall_rush(t):
+    """A shopping cart drawn as a white outline (lit lines on black read well), two presents inside, racing across."""
+    f = blank()
+    x = -6 + t * 4.4
+    spr(f, CART2, x, 2, X=WHITE, R=RED)
+    spr(f, ["GGG", "GGG"], x + 5, 5, G=GREEN)
+    spr(f, ["YYY", "YYY"], x + 10, 3, Y=GOLD)
+    for k in range(2):                                      # two speed lines well behind
+        block(f, x - 6 - k * 5, 4 + k * 3, 3, 1, GOLD)
+    return f
+
+
+MUG2 = ["WWWWWWW   ", "WWWWWWW   ", "XXXXXXXXXX", "XXXXXXX  X", "XXXXXXX  X", "XXXXXXX  X", "XXXXXXXXXX", "XXXXXXX   ",
+        "XXXXXXX   "]
+
+
+def sc_eggnog(t):
+    """Two big mugs (white foam, big hollow handle on the outside) clinking, gold sparks well above."""
+    f = blank()
+    clink = t % 2 == 0
+    gap = 0 if clink else 3
+    spr(f, [r[::-1] for r in MUG2], 9 - gap, 3, X=RED)
+    spr(f, MUG2, 21 + gap, 3, X=GREEN)
+    if clink:
+        for dx, dy in ((-4, -2), (0, -3), (4, -2)):
+            put(f, 20 + dx, 3 + dy, GOLD); put(f, 20 + dx + 1, 3 + dy, GOLD)
+    return f
+
+
+SWEATER = ["      RRRRR    RRRRR      ",
+           "    RRRRRRRRRRRRRRRRRR    ",
+           "  RRRRRRRRRRRRRRRRRRRRRR  ",
+           "RRRR  RRRRRRRRRRRRRR  RRRR",
+           "RRR   RRRRRRRRRRRRRR   RRR",
+           "RRR   RRRRRRRRRRRRRR   RRR",
+           "RR    RRRRRRRRRRRRRR    RR",
+           "WW    RRRRRRRRRRRRRR    WW",
+           "      RRRRRRRRRRRRRR      ",
+           "      WWWWWWWWWWWWWW      "]
+
+
+def sc_ugly_sweater(t):
+    """One big Christmas sweater: red body and sleeves, white cuffs and hem, a big green tree with a gold star on the
+    chest; the ornaments blink and the sweater sways."""
+    f = blank()
+    x0 = 7 + [0, 1, 0, -1][t % 4]
+    spr(f, SWEATER, x0, 1)
+    cx = x0 + 13
+    for i, w in enumerate((1, 3, 5, 7)):
+        block(f, cx - w // 2, 3 + i, w, 1, GREEN)
+    put(f, cx, 2, GOLD)
+    put(f, cx - 2, 5, [GOLD, WHITE][t % 2]); put(f, cx + 2, 6, [WHITE, GOLD][t % 2])
+    return f
+
+
+def falala_maine_wonderful(i):
+    """1:18 FA LA LA -> 1:20 ME (big) -> lights run right to left -> CA (big) -> 1:26 snow globe."""
+    from thin import thin_text
+    f = blank()
+    if i < 4:
+        thin_text(f, "FA LA LA", 2, swap=i % 2)
+    elif i == 4:
+        thin_text(f, "ME", 2, gap=2)
+    elif i < 11:
+        k = i - 5                                           # 0..5: garland lights up from the right
+        n = int((k + 1) * W / 6)
+        for x in range(0, W, 3):
+            y = 5 + round(2 * math.sin((x + 2) * math.pi / 13))
+            if W - 1 - x < n:
+                put(f, x, y, LIGHT_COLS[(x // 3 + k) % len(LIGHT_COLS)])
+    elif i == 11:
+        thin_text(f, "CA", 2, gap=2)
+    else:
+        snow_globe2(f, i - 12)
+    return f
+
+
+FALALA_SECS = [0.34] * 4 + [1.2] + [0.7] * 6 + [1.24] + [0.8] * 7 + [2.3]   # 78.63 FA LA LA, 80.0 ME, 81.2 lights,
+                                                                             # 85.4 CA, 86.64 snow globe (+hold)
+
+
+def snow_globe2(f, k):
+    """Big snow globe: white ring, solid green tree, a few snowflakes kept away from the tree, red/gold base."""
+    cx, cy = 19.5, 4.8
+    for y in range(H):
+        for x in range(W):
+            d = math.hypot((x - cx) / 1.6, y - cy)
+            if 4.5 <= d <= 5.1:
+                f[y][x] = WHITE
+    for i, w in enumerate((1, 3, 5, 7)):
+        block(f, cx - w // 2, 2 + i, w, 1, GREEN)
+    put(f, cx, 6, ORG); put(f, cx, 1, GOLD)
+    block(f, 12, 10, 16, 2, RED); block(f, 12, 10, 16, 1, GOLD)
+    for j, (sx, sy) in enumerate(((14, 2), (25, 3), (15, 6), (24, 6))):
+        if (k + j) % 2 == 0:
+            put(f, sx, sy + (k % 2), WHITE)
+
+
+TAKEOUT2 = ["     YYYYYY     ",
+            "    Y      Y    ",
+            "   Y        Y   ",
+            "WWWWWWWWWWWWWWWW",
+            " WWWWWWWWWWWWWW ",
+            " WWWRRRRRRRRWWW ",
+            "  WWRRRRRRRRWW  ",
+            "  WWWWWWWWWWWW  ",
+            "   WWWWWWWWWW   ",
+            "   WWWWWWWWWW   "]
+
+
+def sc_takeout(t):
+    """A big Chinese takeout box: white, wide at the top, gold wire handle with a big hole, red band, chopsticks."""
+    f = blank()
+    hop = t % 2
+    spr(f, TAKEOUT2, 12, 1 - hop)
+    line(f, 29, 4 - hop, 34, 0 - hop, GOLD); line(f, 31, 4 - hop, 36, 0 - hop, GOLD)
+    return f
