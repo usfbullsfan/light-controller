@@ -33,6 +33,7 @@ T3 = {
     'A': [" X ", "X X", "X X", "XXX", "X X", "X X", "X X", "X X"],
     'C': ["XXX", "X  ", "X  ", "X  ", "X  ", "X  ", "X  ", "XXX"],
     'E': ["XXX", "X  ", "X  ", "XX ", "X  ", "X  ", "X  ", "XXX"],
+    'G': ["XXX", "X  ", "X  ", "X  ", "X XX"[:3], "X X", "X X", "XXX"],
     'H': ["X X", "X X", "X X", "XXX", "X X", "X X", "X X", "X X"],
     'I': ["X"] * 8,
     'K': ["X X", "X X", "X X", "XX ", "XX ", "X X", "X X", "X X"],

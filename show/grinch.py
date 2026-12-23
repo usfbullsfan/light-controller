@@ -404,3 +404,290 @@ def sc_poison(t):
         for y in range(2, 2 + (t + k) % 6):
             put(f, x, y + 3, SLIME)
     return f
+
+
+# ---------------------------------------------------------------------------------------------- Dec 23 review redo
+def mr_flash(t):
+    """Refrain: a green flash, then MR GRINCH in green and white."""
+    if t == 0:
+        return fill(GREEN)
+    f = blank()
+    green_words(f, "MR GRINCH", swap=(t // 3) % 2)
+    return f
+
+
+def footprints(f, t, row=10, n=6, step=4, col=SLIME):
+    """Green footprints sneaking left to right: the newest n prints show, alternating up/down like steps."""
+    head = (t * 2) % (W + n * step)
+    for k in range(n):
+        x = head - k * step
+        y = row - (k % 2)
+        if 0 <= x < W - 1:
+            put(f, x, y, col); put(f, x + 1, y, col)
+
+
+def sc_sneak(t):
+    """Something sneaky is about: green footprints creeping across the dark, a few snowflakes."""
+    f = blank()
+    snow(f, t, n=5, seed=17)
+    footprints(f, t, row=8, n=7, step=4)
+    return f
+
+
+def sc_village2(t):
+    """Snowy village at night with green footprints sneaking along the street."""
+    f = sc_village(t)
+    footprints(f, t, row=11, n=6, step=4)
+    return f
+
+
+CACTUS_S = ["  X  ", "X X  ", "X X X", "XXX X", "  XXX", "  X  ", "  X  "]
+
+
+def sc_cacti(t):
+    """'...as cuddly as a cactus': a row of cacti, prickles twinkling."""
+    f = blank()
+    for k, (x, big) in enumerate(((3, False), (13, True), (24, False), (32, True))):
+        if big:
+            spr(f, [r.replace('G', 'X') for r in CACTUS], x - 1, 1, X=GREEN)
+        else:
+            spr(f, CACTUS_S, x, 4, X=GREEN)
+            block(f, x + 1, 11, 3, 1, ORG)
+    r = random.Random(1)
+    for k in range(8):
+        if (k + t) % 2 == 0:
+            put(f, r.randrange(W), r.randrange(1, 10), WHITE)
+    return f
+
+
+def sc_banana2(t):
+    """'...a bad banana with a greasy black peel': a big thick banana going bad, dark spots spreading."""
+    f = blank()
+    for i in range(30):
+        x = 5 + i
+        yc = 2 + 0.019 * (i - 15) ** 2
+        for d in range(5 - (1 if i in (0, 29) else 0) - (1 if i in (1, 28) else 0)):
+            put(f, x, yc + d, GOLD)
+    block(f, 3, 6, 2, 2, (120, 80, 0)); block(f, 35, 6, 2, 1, (120, 80, 0))
+    n = min(12, 2 + t * 2)
+    r = random.Random(5)
+    for k in range(n):
+        i = r.randrange(2, 28)
+        y = round(2 + 0.019 * (i - 15) ** 2) + 1 + r.randrange(3)
+        put(f, 5 + i, y, K); put(f, 6 + i, y, K)
+    return f
+
+
+def sc_storm(t):
+    """'...you've got garlic in your soul': a dark storm cloud rumbling, green lightning striking."""
+    f = blank()
+    cloud = [(x, y) for y in range(0, 5) for x in range(6, 34)
+             if math.hypot((x - 13) / 6, (y - 3) / 2.5) < 1 or math.hypot((x - 21) / 7, (y - 2) / 2.6) < 1
+             or math.hypot((x - 28) / 6, (y - 3) / 2.4) < 1]
+    for x, y in cloud:
+        put(f, x, y, (110, 110, 130) if (x + y) % 2 else (70, 70, 90))
+    if t % 3 != 2:
+        x = [12, 22, 29][t % 3]
+        for y, dx in zip(range(5, 12), (0, 1, 2, 1, 2, 3, 2)):
+            put(f, x + dx, y, SLIME)
+    return f
+
+
+def sc_termites2(t):
+    """'...termites in your smile': a big row of white teeth, termites crawling in and out of the gaps."""
+    f = blank()
+    for i in range(7):
+        x = 5 + i * 4 + (1 if i > 3 else 0)
+        block(f, x, 3, 3, 6, WHITE)                          # teeth; bugs crawl in the gaps
+    for k in range(6):
+        gx = 8 + ((k * 4 + (1 if k > 2 else 0)) % 28)
+        y = 3 + (t + k * 2) % 6
+        put(f, gx, y, ORG)
+    for x in range(4, 36):
+        put(f, x, 2, RED); put(f, x, 9, RED)                # lips
+    return f
+
+
+CROC2 = ["              XX XX                    ",
+         "  XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX     ",
+         " XWWXWXWXWXWXX XXXXXXXXXXXXXXXXXXXXXXXX ",
+         "XX                X X X X X X XXXXXXXXXX",
+         " XWXWXWXWXWWXX                          ",
+         "  XXXXXXXXXXXXXXXXXXXXXXXXXXXXX         ",
+         "     XX   XX        XX   XX            "]
+
+
+def sc_croc2(t):
+    """'...a seasick crocodile': a long crocodile (snout with teeth, ridged back, tail, legs) bobbing on the waves,
+    jaws snapping, turning from green to queasy yellow-green."""
+    f = blank()
+    jaw = t % 2
+    rows = list(CROC2)
+    if jaw:                                                  # mouth closed: drop the gap row
+        rows = rows[:3] + [rows[3].replace("XX                ", "XXXXXXXXXXXXXX    ", 1)] + rows[4:]
+    spr(f, rows, 0, 2 + [0, 1, 0, -1][t % 4], X=GREEN if t % 4 < 2 else (180, 255, 0))
+    for x in range(W):
+        put(f, x, 10 + round(math.sin((x + t * 2) * 0.5)), BLUE)
+    return f
+
+
+def sc_dump2(t):
+    """'...an appalling dump heap': a drab heap of rotting junk, stink rising, flies circling."""
+    f = blank()
+    r = random.Random(6)
+    drab = [(110, 80, 20), (80, 90, 30), (120, 100, 60), (70, 60, 40), (100, 120, 40)]
+    for x in range(4, 36):
+        top = 11 - round(6 * math.sin(math.pi * (x - 4) / 32))
+        for y in range(top, H):
+            if (x + y) % 3:
+                put(f, x, y, drab[r.randrange(len(drab))])
+    for x in (9, 30):
+        stink_lines(f, x, 5, t)
+    for k in range(5):
+        a = t * 0.9 + k * 1.3
+        put(f, 20 + 10 * math.cos(a), 3 + 2 * math.sin(a * 1.3), WHITE)
+    return f
+
+
+def sc_queasy(t):
+    """'You nauseate me': a queasy green face (closed squinting eyes, puffed cheeks, wobbly mouth), swaying."""
+    f = blank()
+    cx = 19.5 + [0, 1, 0, -1][t % 4]
+    for y in range(H):
+        for x in range(W):
+            if math.hypot((x - cx) / 1.6, y - 5.5) <= 5.6:
+                f[y][x] = (110, 220, 40)
+    for ex in (-5, 4):                                       # squeezed-shut eyes
+        for dx in range(3):
+            put(f, cx + ex + dx, 3 + (1 if dx == 1 else 0), K)
+    for dx in range(-4, 5):                                  # wobbly mouth
+        put(f, cx + dx, 8 + (dx + t) % 2, K)
+    put(f, cx - 7, 6, (200, 255, 120)); put(f, cx + 7, 6, (200, 255, 120))
+    return f
+
+
+HOUSE_S = ["   WW     ", "   WW W   ", "  W    W  ", " W      W ", "WWWWWWWWWW", "W  YY    W", "W  YY    W",
+           "W        W", "W   WW   W", "WWWWWWWWWW"]
+
+
+def rooftops(i):
+    """'...you drive a crooked horse': one house at a time; green footprints creep over its roof and round the
+    chimney, then its window goes dark, and the next house appears."""
+    f = blank()
+    house, k = divmod(i, 6)
+    x0 = [4, 15, 26][min(house, 2)]
+    spr(f, HOUSE_S, x0, 2, Y=GOLD if k < 5 else K)
+    path = [(x0, 5), (x0 + 1, 4), (x0 + 2, 3), (x0 + 3, 1), (x0 + 6, 2), (x0 + 7, 3), (x0 + 8, 4), (x0 + 9, 5)]
+    for j in range(min(len(path), k * 2)):
+        x, y = path[j]
+        put(f, x, y, SLIME)
+    snow(f, i, n=4, seed=29)
+    return f
+
+
+ROOF_SECS = [0.44] * 18 + [3.0]
+
+BOTTLE2 = ["  WW  ", "  NN  ", " NNNN ", "NNNNNN", "NWNNWN", "NNWWNN", "NWNNWN", "NNNNNN", " NNNN "]
+
+
+def sc_poison2(t):
+    """'...with arsenic sauce': a brown poison bottle marked XX."""
+    f = blank()
+    spr(f, BOTTLE2, 12, 1)
+    spr(f, BOTTLE2, 22, 1)
+    if t % 2:
+        for x in (10, 29):
+            stink_lines(f, x, 9, t)
+    return f
+
+
+def village_dark(i):
+    """Fade-out: the village under falling snow, windows going dark one by one, then black."""
+    f = sc_village(i)
+    for k, (x0, y0, w) in enumerate(HOUSES):
+        if i >= 2 + k * 2:
+            block(f, x0 + w // 2 - 1, y0 + 3, 2, 2, K)
+            for x in range(x0, x0 + w, 2):
+                put(f, x, y0 + 1, WHITE)
+    if i >= 11:
+        f = blank()
+    return f
+
+
+VILLAGE_DARK_SECS = [0.5] * 11 + [3.0]
+
+
+def sc_termites3(t):
+    """'...termites in your smile': a row of big white teeth with clear gaps, orange termites crawling in the gaps."""
+    f = blank()
+    for i in range(7):
+        block(f, 3 + i * 5, 3, 3, 6, WHITE)
+    for x in range(2, 38):
+        put(f, x, 1, RED); put(f, x, 10, RED)                # lips
+    for k in range(6):
+        gx = 6 + k * 5
+        y = 3 + (t + k * 2) % 5
+        put(f, gx, y, ORG); put(f, gx + 1, y, ORG)
+    return f
+
+
+CROC3 = ["         XX                             ",
+         " XXXXXXXXXXXX X X X X X X X X X         ",
+         "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX     ",
+         "W W W W W   XXXXXXXXXXXXXXXXXXXXXXXXXXX ",
+         "            XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+         " W W W W W  XXXXXXXXXXXXXXXXXXXXXXX     ",
+         "XXXXXXXXXXXXXXXXXXXXXXXXXXXXX           ",
+         "             XX   XX      XX   XX       "]
+CROC3_SHUT = CROC3[:3] + ["XXXXXXXXXXXX" + CROC3[3][12:], "XXXXXXXXXXXX" + CROC3[4][12:],
+                          "XXXXXXXXXXXX" + CROC3[5][12:]] + CROC3[6:]
+
+
+def sc_croc3(t):
+    """'...a seasick crocodile': snout with teeth, eye bump, ridged back, tail and legs, jaws snapping, bobbing on
+    the waves and going queasy yellow-green."""
+    f = blank()
+    rows = CROC3 if t % 2 == 0 else CROC3_SHUT
+    spr(f, rows, 0, 1 + [0, 1, 0, 0][t % 4], X=GREEN if t % 4 < 2 else (180, 255, 0))
+    for x in range(W):
+        put(f, x, 10 + round(math.sin((x + t * 2) * 0.5)), BLUE)
+    return f
+
+
+def sc_queasy2(t):
+    """'You nauseate me': a queasy face drawn in lit lines on black: green outline, squeezed-shut eyes, a wobbly mouth,
+    a sweat drop, swaying."""
+    f = blank()
+    cx = 19.5 + [0, 1, 0, -1][t % 4]
+    for a in range(0, 360, 8):
+        r = math.radians(a)
+        put(f, cx + 8.5 * math.cos(r), 5.5 + 5.2 * math.sin(r), GREEN)
+    for ex, d in ((-4, 1), (3, -1)):                          # > <  eyes
+        put(f, cx + ex, 3, WHITE); put(f, cx + ex + d, 4, WHITE); put(f, cx + ex, 5, WHITE)
+    for dx in range(-4, 5):
+        put(f, cx + dx, 8 + (dx + t) % 2, SLIME)
+    put(f, cx + 7, 2 + t % 2, CYAN); put(f, cx + 7, 3 + t % 2, CYAN)
+    return f
+
+
+BOTTLE3 = ["   NNN   ",
+           "   N N   ",
+           "  NN NN  ",
+           " N     N ",
+           "N W   W N",
+           "N  W W  N",
+           "N   W   N",
+           "N  W W  N",
+           "N W   W N",
+           " NNNNNNN "]
+
+
+def sc_poison3(t):
+    """'...with arsenic sauce': brown poison bottles (outline) with a big white X on each."""
+    f = blank()
+    for k, x in enumerate((8, 23)):
+        spr(f, BOTTLE3, x, 1 + ((t + k) % 2 == 0 and 0 or 0))
+    if t % 2:
+        for x in (4, 34):
+            stink_lines(f, x, 9, t)
+    return f
