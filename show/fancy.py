@@ -21,13 +21,21 @@ def sparkle(f, x, y, c=WHITE):
 
 # ------------------------------------------------------------------------------------------------ intro + text
 def sc_bounce_lights(t):
-    """Intro groove: three strings of bulbs, every other bulb hopping on the beat."""
+    """Intro groove: three strings of Christmas lights (green wire, big coloured bulbs hanging off it) swaying and
+    bouncing to the beat like they're dancing."""
     f = blank()
-    for row, (y0, ph) in enumerate(((2, 0), (6, 1), (10, 0))):
-        for i, x in enumerate(range(1 + row, W, 4)):
-            hop = 1 if (i + t + ph) % 2 == 0 else 0
-            c = LIGHT_COLS[(i + row * 2 + t // 2) % len(LIGHT_COLS)]
-            put(f, x, y0 - hop, c); put(f, x + 1, y0 - hop, c)
+    for row, (y0, ph) in enumerate(((1, 0), (6, 2))):
+        sway = math.sin((t + ph) * math.pi / 2)                         # whole string swings on the beat
+        pts = []
+        for x in range(W):
+            sag = 2.2 * math.sin(math.pi * ((x + row * 7) % 20) / 20)    # loops of wire between hooks
+            y = y0 + sag * (1 + 0.35 * sway) + 0.5 * math.sin((x + t * 3 + row * 5) * 0.4)
+            pts.append(y)
+            put(f, x, y, (0, 110, 0))                                    # wire
+        for i, x in enumerate(range(1 + row, W, 3)):                     # bulbs hang just under the wire
+            c = LIGHT_COLS[(i + row + t // 2) % len(LIGHT_COLS)]
+            yb = round(pts[x]) + 1
+            put(f, x, yb, c); put(f, x, yb + 1, c)
     return f
 
 
@@ -434,31 +442,20 @@ def lamp(i):
 
 LAMP_SECS = [0.4, 0.4] + [0.37] * 8 + [3.0]
 
-HOUSE_OUT = [(x, 4 - abs(x - 19) // 3) for x in range(7, 32)]       # roof line
-WALL = [(7, y) for y in range(5, 12)] + [(31, y) for y in range(5, 12)]
-
-
 def breaker(i):
-    """So many lights: the house fills with lights, brighter and brighter, then the breaker trips (black), sparks."""
+    """So many lights: bulbs fill the whole net, more and more, twinkling... then the breaker trips and it all goes dark."""
     f = blank()
-    pts = HOUSE_OUT + WALL + [(x, 8) for x in range(8, 31)]
-    if i < 6:
-        n = int(len(pts) * (i + 1) / 6)
-        for k, (x, y) in enumerate(pts[:n]):
-            if k % 2 == 0 or i >= 3:
-                put(f, x, y, LIGHT_COLS[(k + i) % len(LIGHT_COLS)])
-        if i >= 4:
-            for k, (x, y) in enumerate(((19, 0), (19, 1), (12, 6), (26, 6))):
-                put(f, x, y, WHITE)
-    elif i == 6:
-        pass                                                 # breaker trips: all dark
-    elif i in (7, 8):
-        for k, (x, y) in enumerate(((5 + i, 3), (30 - i, 6), (18, 9), (22, 2))):
-            sparkle(f, x, y, [GOLD, WHITE][(k + i) % 2])
-    return f
+    if i < 7:
+        spots = [(x, y) for y in range(0, H, 2) for x in range((y // 2) % 2, W, 2)]
+        n = int(len(spots) * min(1.0, 0.18 + i * 0.16))
+        order = random.Random(9).sample(range(len(spots)), len(spots))
+        for k, j in enumerate(order[:n]):
+            x, y = spots[j]
+            put(f, x, y, LIGHT_COLS[(j + i) % len(LIGHT_COLS)])
+    return f                                                 # i >= 7: dark
 
 
-BREAKER_SECS = [0.41] * 6 + [0.3, 0.2, 0.2, 3.0]
+BREAKER_SECS = [0.35] * 7 + [3.0]
 
 
 def sc_kiss_santa(t):
