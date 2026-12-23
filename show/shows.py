@@ -199,6 +199,7 @@ G = {
     'G28': ('Sneaking over the rooftops', [gr.rooftops3(i) for i in range(len(gr.ROOF_SECS))], gr.ROOF_SECS),
     'G29': ('Hoagie', frames(gr.sc_hoagie), 1),
     'G30': ('Poison bottles', frames(gr.sc_poison3), 1),
+    'G33': ('Village lights up, heart grows, fade', [gr.finale_village(i) for i in range(len(gr.FINALE_SECS))], gr.FINALE_SECS),
     'G32': ('Eyes in the dark', [gr.sly_eyes(i) for i in range(len(gr.EYES_SECS))], gr.EYES_SECS),
     'G31': ('Sneaks away into the dark', [gr.walk_away(i) for i in range(len(gr.WALK_AWAY_SECS))], gr.WALK_AWAY_SECS),
 }

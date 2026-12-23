@@ -902,3 +902,47 @@ def sly_eyes(i):
     spr(f, SLY[st], 6, 2, X=WHITE)
     spr(f, [r[::-1] for r in SLY[st]], 23, 2, X=WHITE)
     return f
+
+
+def finale_village(i):
+    """Fade-out: the dark snowy village; windows and roof lights come on one by one (Christmas came anyway); a red
+    heart rises over the rooftops and grows three sizes; then the whole scene dissolves into falling snow and black."""
+    f = blank()
+    lit = 0 if i < 3 else min(len(HOUSES), i - 2)            # i 3..6: houses light up one by one
+    for k, (x0, y0, w) in enumerate(HOUSES):
+        for x in range(x0, x0 + w):
+            put(f, x, y0 + 1, WHITE)
+        put(f, x0 + w // 2, y0, WHITE)
+        for y in range(y0 + 2, H):
+            put(f, x0, y, WHITE); put(f, x0 + w - 1, y, WHITE)
+        if k < lit:
+            block(f, x0 + w // 2 - 1, y0 + 3, 2, 2, GOLD)
+            for j, x in enumerate(range(x0, x0 + w, 2)):
+                put(f, x, y0 + 1, LIGHT_COLS[(j + i + x0) % len(LIGHT_COLS)])
+    if 7 <= i < 20:                                          # heart over the middle, growing three sizes
+        size = min(3, (i - 7) // 2)
+        rows, w = [(HEART_XS3, 3), (fl.HEART_S, 5), (fl.HEART, 7), (HEART_XL3, 11)][size]
+        hx = 20 - w // 2
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ' ':
+                    put(f, hx + x, y, RED if (i % 2 or size < 3) else (255, 60, 60))
+        if size == 3:
+            for k, (x, y) in enumerate(((12, 1), (28, 1), (11, 6), (29, 6))):
+                if (k + i) % 2 == 0:
+                    sparkle(f, x, y, [GOLD, WHITE][k % 2])
+    snow(f, i, n=6, seed=47)
+    if i >= 16:                                              # dissolve: lit pixels drop out until black
+        keep = max(0.0, 1 - (i - 15) / 7)
+        r = random.Random(i)
+        for y in range(H):
+            for x in range(W):
+                if f[y][x] != K and r.random() > keep:
+                    f[y][x] = K
+    return f
+
+
+HEART_XS3 = ["X X", "XXX", " X "]
+HEART_XL3 = [" XXX   XXX ", "XXXXX XXXXX", "XXXXXXXXXXX", "XXXXXXXXXXX", " XXXXXXXXX ", "  XXXXXXX  ", "   XXXXX   ",
+             "    XXX    ", "     X     "]
+FINALE_SECS = [0.8, 0.8, 0.8] + [0.6] * 4 + [0.7] * 8 + [0.6] * 7 + [3.0]
