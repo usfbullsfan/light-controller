@@ -7,20 +7,39 @@ from thin import thin_text
 import fancy as fl
 
 note, sparkle = fl.note, fl.sparkle
-HOOK = ["MERRY", "XMAS", "HAPPY", "HOLIDAYS"]
+HOOK = ["MERRY", "CHRISTMAS", "HAPPY", "HOLIDAYS"]
 
 
 def sc_intro_twinkle(t):
-    """'Mmm...': stars twinkling on, more each beat."""
+    """'Mmm...': a sky full of twinkling stars, each one flickering on its own rhythm, sparkles popping."""
     f = blank()
     r = random.Random(4)
-    pts = [(r.randrange(1, W - 1), r.randrange(1, H - 1)) for _ in range(14)]
-    for k, (x, y) in enumerate(pts[:3 + t]):
-        if (k + t) % 3:
-            put(f, x, y, [WHITE, GOLD, CYAN][k % 3])
-        else:
-            sparkle(f, x, y, WHITE)
+    pts = [(r.randrange(0, W), r.randrange(0, H), r.randrange(3)) for _ in range(30)]
+    for k, (x, y, ph) in enumerate(pts):
+        st = (t + ph + k) % 3
+        if st == 0:
+            continue
+        put(f, x, y, [WHITE, GOLD, CYAN, (255, 235, 150)][k % 4] if st == 1 else WHITE)
+    for k in range(3):                                       # a few bigger sparkles popping each frame
+        x, y = (t * 7 + k * 13) % (W - 2) + 1, (t * 3 + k * 4) % (H - 2) + 1
+        sparkle(f, x, y, [WHITE, GOLD][k % 2])
     return f
+
+
+INTRO_WORDS = [(0.0, "MERRY"), (0.5, "CHRISTMAS"), (2.02, "HAPPY"), (2.86, "HOLIDAYS"), (5.36, "MERRY"),
+               (5.86, "CHRISTMAS"), (7.0, "MERRY"), (7.5, "CHRISTMAS"), (9.64, "MERRY"), (10.14, "CHRISTMAS"),
+               (11.34, "HAPPY"), (11.84, "HOLIDAYS"), (13.9, None)]
+
+
+def intro_word(i):
+    f = blank()
+    w = INTRO_WORDS[i][1]
+    if w:
+        thin_text(f, w, 2, swap=i % 2)
+    return f
+
+
+INTRO_WORD_SECS = [round(b[0] - a[0], 2) for a, b in zip(INTRO_WORDS, INTRO_WORDS[1:])] + [3.0]
 
 
 def sc_hook_words(t):
