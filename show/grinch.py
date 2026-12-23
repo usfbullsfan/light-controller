@@ -691,3 +691,44 @@ def sc_poison3(t):
         for x in (4, 34):
             stink_lines(f, x, 9, t)
     return f
+
+
+SNEAK = [
+    ["  XX   ", "  XX   ", " XXXXX ", "X XX  X", "  XX   ", " X  X  ", "X    X "],     # tiptoe stride
+    ["  XX   ", "  XX   ", "XXXXX  ", "  XX X ", "  XX   ", "  XX   ", "  X X  "],     # tiptoe together
+]
+
+
+def sneaker(f, x, y, t, flip=False):
+    spr(f, SNEAK[t % 2], x, y, flip=flip, X=GREEN)
+
+
+def sc_sneak2(t):
+    """Something sneaky: a little green figure tiptoeing across the dark, snow falling."""
+    f = blank()
+    snow(f, t, n=5, seed=17)
+    sneaker(f, (t * 2) % (W + 8) - 7, 4, t)
+    return f
+
+
+def sc_village3(t):
+    """Snowy village at night with a little green figure sneaking along the street."""
+    f = sc_village(t)
+    x = (t * 2) % (W + 8) - 7
+    block(f, x, 5, 7, 7, K)                                  # clear a little space so the figure reads
+    sneaker(f, x, 5, t)
+    return f
+
+
+def rooftops2(i):
+    """One house at a time: the little green figure creeps up over its roof and round the chimney, its window goes
+    dark, and the next house appears."""
+    f = blank()
+    house, k = divmod(i, 6)
+    x0 = [3, 15, 27][min(house, 2)]
+    spr(f, HOUSE_S, x0, 2, Y=GOLD if k < 5 else K)
+    path = [(x0 - 6, 4), (x0 - 3, 2), (x0, 0), (x0 + 4, -1), (x0 + 8, 0), (x0 + 11, 3)]
+    px, py = path[min(k, 5)]
+    sneaker(f, px, py, k)
+    snow(f, i, n=4, seed=29)
+    return f

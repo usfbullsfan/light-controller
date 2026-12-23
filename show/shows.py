@@ -170,9 +170,9 @@ M = {
 # You're a Mean One (Thurl Ravenscroft); bpf in beats of 0.5573 s (107.7 bpm)
 G = {
     'G01': ('MR GRINCH (refrain)', [gr.mr_flash(t) for t in range(10)], 0.5),
-    'G02': ('Snowy village, sneaky footprints', frames(gr.sc_village2), 1),
+    'G02': ('Snowy village, sneaky figure', frames(gr.sc_village3), 1),
     'G03': ('MEAN ONE', [gr.words_scene(['MEAN', 'ONE'])(t) for t in range(2)], 1),
-    'G04': ('Sneaky footprints', frames(gr.sc_sneak), 0.5),
+    'G04': ('Sneaky green figure', frames(gr.sc_sneak2), 0.5),
     'G05': ('Cacti', frames(gr.sc_cacti), 1),
     'G06': ('Eel', frames(gr.sc_eel), 0.5),
     'G07': ('Bad banana', frames(gr.sc_banana2), 1),
@@ -196,7 +196,7 @@ G = {
     'G25': ('Dump heap', frames(gr.sc_dump2), 1),
     'G26': ('Tangled knots', frames(gr.sc_knots), 1),
     'G27': ('Queasy face', frames(gr.sc_queasy2), 1),
-    'G28': ('Footprints over the rooftops', [gr.rooftops(i) for i in range(len(gr.ROOF_SECS))], gr.ROOF_SECS),
+    'G28': ('Sneaking over the rooftops', [gr.rooftops2(i) for i in range(len(gr.ROOF_SECS))], gr.ROOF_SECS),
     'G29': ('Three-decker sandwich', frames(gr.sc_sandwich), 1),
     'G30': ('Poison bottles', frames(gr.sc_poison3), 1),
     'G31': ('Village goes dark', [gr.village_dark(i) for i in range(len(gr.VILLAGE_DARK_SECS))], gr.VILLAGE_DARK_SECS),
