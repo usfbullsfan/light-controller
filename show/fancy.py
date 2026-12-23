@@ -200,19 +200,27 @@ def sc_candy_cane(t):
     return f
 
 
-def sc_birthday_star(t):
-    """'...it's your birthday': a big glowing star with rays, small stars twinkling."""
+CAKE = ["  WWWWWWWWWWWWWW  ",
+        " WWWWWWWWWWWWWWWW ",
+        " WMMWMMWWMMWMMWWM ",
+        " MMMMMMMMMMMMMMMM ",
+        " MMMMMMMMMMMMMMMM ",
+        " WWWWWWWWWWWWWWWW ",
+        "  YYYYYYYYYYYYYY  "]
+
+
+def sc_birthday_cake(t):
+    """'...it's your birthday': a birthday cake (white icing dripping over pink), candles with flickering flames."""
     f = blank()
-    spr(f, STAR, 16, 3, Y=[GOLD, (255, 235, 40)][t % 2])
-    n = 2 + t % 3
-    for k, (dx, dy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1), (0, -1), (-1, 0), (1, 0))):
-        for s in range(n):
-            x = 19.5 + dx * (6 + s * 2) * (1.6 if dy == 0 else 1.2); y = 5.5 + dy * (3 + s)
-            if 0 <= y < H:
-                put(f, x, y, WHITE if s == n - 1 else GOLD)
-    for k, (x, y) in enumerate(((2, 2), (37, 3), (4, 10), (35, 10))):
+    spr(f, CAKE, 11, 5)
+    for k, x in enumerate((14, 18, 22, 26)):
+        block(f, x, 3, 1, 2, [RED, WHITE, GREEN, WHITE][k])                 # candle
+        fl_ = [GOLD, ORG, (255, 235, 120)][(t + k) % 3]
+        put(f, x, 2, fl_)
+        put(f, x + (t + k) % 2, 1, fl_ if (t + k) % 3 else K)               # flame tip flickers
+    for k, (x, y) in enumerate(((4, 3), (35, 3), (6, 9), (33, 9))):
         if (k + t) % 2 == 0:
-            put(f, x, y, WHITE)
+            sparkle(f, x, y, [GOLD, WHITE][k % 2])
     return f
 
 

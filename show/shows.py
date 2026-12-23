@@ -113,7 +113,7 @@ L = {
     'L08': ('Fancy like Christmas', [fl.fancy_chorus(i) for i in range(len(fl.FANCY_CHORUS_SECS))], fl.FANCY_CHORUS_SECS),
     'L09': ('Tree and nutcracker', frames(fl.sc_tree_nutcracker), 1),
     'L10': ('Candy cane', frames(fl.sc_candy_cane), 1),
-    'L11': ('Birthday star', frames(fl.sc_birthday_star), 1),
+    'L11': ('Birthday cake', frames(fl.sc_birthday_cake), 1),
     'L12': ('Blow-up snowman', [fl.blowup(i) for i in range(len(fl.BLOWUP_SECS))], fl.BLOWUP_SECS),
     'L13': ('Apple, bee, gift card', [fl.apple_bee_card(i) for i in range(len(fl.APPLE_BEE_SECS))], fl.APPLE_BEE_SECS),
     'L14': ('Naughty', frames(fl.sc_naughty), 1),
