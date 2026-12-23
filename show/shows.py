@@ -8,6 +8,7 @@ import intro as it
 import fancy as fl
 import rockin as rk
 import mchh as mc
+import grinch as gr
 
 X = {
     'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
@@ -166,7 +167,40 @@ M = {
     'M16': ('Boy band dancing', frames(mc.sc_boy_band), 1),
     'M14': ('Intro hook, word by word', [mc.intro_word(i) for i in range(len(mc.INTRO_WORDS))], mc.INTRO_WORD_SECS),
 }
-ALL = {**N, **X, **P, **K, **I, **L, **B, **M}
+# You're a Mean One (Thurl Ravenscroft); bpf in beats of 0.5573 s (107.7 bpm)
+G = {
+    'G01': ('Green flash (refrain)', [gr.sc_green_hit(t) for t in range(5)], 0.5),
+    'G02': ('Snowy village', frames(gr.sc_village), 1),
+    'G03': ('MEAN ONE', [gr.words_scene(['MEAN', 'ONE'])(t) for t in range(2)], 1),
+    'G04': ('High heel', frames(gr.sc_heel), 1),
+    'G05': ('Cactus', frames(gr.sc_cactus), 1),
+    'G06': ('Eel', frames(gr.sc_eel), 0.5),
+    'G07': ('Bad banana', frames(gr.sc_banana), 1),
+    'G08': ('Monster teeth', frames(gr.sc_teeth), 0.5),
+    'G09': ('Empty heart', frames(gr.sc_empty_heart), 1),
+    'G10': ('Spiders', frames(gr.sc_spiders), 1),
+    'G11': ('Garlic', frames(gr.sc_garlic), 1),
+    'G12': ('Long pole', frames(gr.sc_pole), 0.5),
+    'G13': ('VILE ONE', [gr.words_scene(['VILE', 'ONE'])(t) for t in range(2)], 1),
+    'G14': ('Termites in the smile', frames(gr.sc_termites), 1),
+    'G15': ('Seasick crocodile', frames(gr.sc_croc), 1),
+    'G16': ('FOUL ONE', [gr.words_scene(['FOUL', 'ONE'])(t) for t in range(2)], 1),
+    'G17': ('Skunk', frames(gr.sc_skunk), 1),
+    'G18': ('Unwashed socks', frames(gr.sc_socks), 1),
+    'G19': ('Gunk', frames(gr.sc_gunk), 1),
+    'G20': ('The scroll', frames(gr.sc_scroll), 1),
+    'G21': ('STINK STANK STUNK', [gr.stink_word(i) for i in range(len(gr.STINK_SECS))], gr.STINK_SECS),
+    'G22': ('ROTTER', [gr.words_scene(['ROTTER'])(t) for t in range(2)], 1),
+    'G23': ('Crown', frames(gr.sc_crown), 1),
+    'G24': ('Moldy tomato', frames(gr.sc_tomato), 1),
+    'G25': ('Dump heap', frames(gr.sc_dump), 1),
+    'G26': ('Tangled knots', frames(gr.sc_knots), 1),
+    'G27': ('Nausea swirl', frames(gr.sc_swirl), 0.5),
+    'G28': ('Crooked horse', frames(gr.sc_crooked_horse), 1),
+    'G29': ('Three-decker sandwich', frames(gr.sc_sandwich), 1),
+    'G30': ('Arsenic sauce', frames(gr.sc_poison), 1),
+}
+ALL = {**N, **X, **P, **K, **I, **L, **B, **M, **G}
 
 NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
             (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),
@@ -191,6 +225,7 @@ SHOWS = {
     'fancy': dict(title='Fancy Like Christmas', song='fancy_like', cues=[], bar=8 * 0.3715),
     'rockin': dict(title="Rockin' Around the Christmas Tree", song='rockin_around', cues=[], bar=4 * 0.418),
     'mchh': dict(title='Merry Christmas, Happy Holidays', song='mchh', cues=[], bar=4 * 0.5805),
+    'grinch': dict(title="You're a Mean One", song='grinch', cues=[], bar=4 * 0.5573),
 }
 
 
@@ -202,7 +237,7 @@ def scenes_for(key):
     return {c: ALL[c] for c in sorted(codes)}
 
 
-BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715, 'rockin': 0.418, 'mchh': 0.5805}
+BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715, 'rockin': 0.418, 'mchh': 0.5805, 'grinch': 0.5573}
 
 
 
@@ -211,7 +246,7 @@ def frame_secs(code):
     name, frs, bpf = ALL[code]
     if isinstance(bpf, list):
         return list(bpf)
-    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy'], 'B': BEAT['rockin'], 'M': BEAT['mchh']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
+    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy'], 'B': BEAT['rockin'], 'M': BEAT['mchh'], 'G': BEAT['grinch']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
     return [beat * bpf] * len(frs)
 
 
