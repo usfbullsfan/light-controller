@@ -17,6 +17,7 @@ T4 = {
     'M': ["X   X", "XX XX", "X X X", "X   X", "X   X", "X   X", "X   X", "X   X"],
     'N': ["X  X", "XX X", "XX X", "X XX", "X XX", "X  X", "X  X", "X  X"],
     'O': [" XX ", "X  X", "X  X", "X  X", "X  X", "X  X", "X  X", " XX "],
+    'P': ["XXX ", "X  X", "X  X", "XXX ", "X   ", "X   ", "X   ", "X   "],
     'R': ["XXX ", "X  X", "X  X", "XXX ", "X X ", "X  X", "X  X", "X  X"],
     'S': [" XXX", "X   ", "X   ", " XX ", "   X", "   X", "   X", "XXX "],
     'T': ["XXXXX", "  X  ", "  X  ", "  X  ", "  X  ", "  X  ", "  X  ", "  X  "],

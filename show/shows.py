@@ -6,6 +6,7 @@ import parade as pd
 import cancan as cc
 import intro as it
 import fancy as fl
+import rockin as rk
 
 X = {
     'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
@@ -129,7 +130,23 @@ L = {
     'L25': ('Ooh build', [fl.sc_sweep_up(t) for t in range(6)], 1),
     'L26': ('Fancy finale', [fl.finale(i) for i in range(len(fl.FINALE_SECS))], fl.FINALE_SECS),
 }
-ALL = {**N, **X, **P, **K, **I, **L}
+# Rockin' Around the Christmas Tree (Brenda Lee); bpf in beats of 0.418 s (143.5 bpm)
+B = {
+    'B01': ('Jukebox', frames(rk.sc_jukebox), 1),
+    'B02': ('Rocking tree', frames(rk.sc_rocking_tree), 1),
+    'B03': ('Mistletoe couple', frames(rk.sc_mistletoe_couple), 1),
+    'B04': ('Pumpkin pie', frames(rk.sc_pumpkin_pie), 1),
+    'B05': ('Carolers', frames(rk.sc_carolers), 1),
+    'B06': ('Hearts', frames(rk.sc_hearts), 0.5),
+    'B07': ('Voices singing', frames(rk.sc_voices), 1),
+    'B08': ('Holly', frames(rk.sc_holly), 1),
+    'B09': ('Happy holiday', [rk.sc_happy_holiday(t) for t in range(4)], 2),
+    'B10': ('Twist dancers', frames(rk.sc_twist), 1),
+    'B11': ('Spinning record', frames(rk.sc_record), 0.5),
+    'B12': ('Sax solo', frames(rk.sc_sax), 1),
+    'B13': ('Rockin finale', [rk.finale(i) for i in range(len(rk.FINALE_SECS))], rk.FINALE_SECS),
+}
+ALL = {**N, **X, **P, **K, **I, **L, **B}
 
 NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
             (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),
@@ -152,6 +169,7 @@ SHOWS = {
     'deck': dict(title='Deck the Halls (parade)', song='deck_the_halls_mannheim', cues=[], bar=4 * 0.3715),
     'cancan': dict(title='Christmas Can-Can', song='christmas_can-can', cues=[], bar=4 * 0.395),
     'fancy': dict(title='Fancy Like Christmas', song='fancy_like', cues=[], bar=8 * 0.3715),
+    'rockin': dict(title="Rockin' Around the Christmas Tree", song='rockin_around', cues=[], bar=4 * 0.418),
 }
 
 
@@ -163,7 +181,7 @@ def scenes_for(key):
     return {c: ALL[c] for c in sorted(codes)}
 
 
-BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715}
+BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715, 'rockin': 0.418}
 
 
 
@@ -172,7 +190,7 @@ def frame_secs(code):
     name, frs, bpf = ALL[code]
     if isinstance(bpf, list):
         return list(bpf)
-    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
+    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy'], 'B': BEAT['rockin']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
     return [beat * bpf] * len(frs)
 
 
