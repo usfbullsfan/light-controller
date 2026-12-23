@@ -732,3 +732,134 @@ def rooftops2(i):
     sneaker(f, px, py, k)
     snow(f, i, n=4, seed=29)
     return f
+
+
+SNEAK2 = [
+    ["   XX  ", "   XX  ", "  XXXX ", " X XX X", "  XX   ", " X  X  ", "X    X "],     # long tiptoe stride, leaning in
+    ["   XX  ", "   XX  ", "  XXXXX", " X XX  ", "  XXX  ", "  X X  ", "  X    "],     # knee up, on tiptoe
+]
+
+
+def sneaker2(f, x, y, k):
+    spr(f, SNEAK2[k % 2], x, y, X=GREEN)
+
+
+def sneak_across(i):
+    """A little green figure tiptoeing all the way across, leaning forward, knees up, stride by stride."""
+    f = blank()
+    snow(f, i, n=5, seed=17)
+    sneaker2(f, -7 + i * 2.75, 4 + (i % 2 == 1 and 0 or 0), i)
+    return f
+
+
+SNEAK_SECS = [0.29] * 18 + [3.0]
+
+
+def sc_village4(t):
+    f = sc_village(t)
+    x = (t * 2) % (W + 8) - 7
+    block(f, x, 5, 7, 7, K)
+    sneaker2(f, x, 5, t)
+    return f
+
+
+def rooftops3(i):
+    f = blank()
+    house, k = divmod(i, 6)
+    x0 = [3, 15, 27][min(house, 2)]
+    spr(f, HOUSE_S, x0, 2, Y=GOLD if k < 5 else K)
+    px, py = [(x0 - 6, 4), (x0 - 3, 2), (x0, 0), (x0 + 4, -1), (x0 + 8, 0), (x0 + 11, 3)][min(k, 5)]
+    sneaker2(f, px, py, k)
+    snow(f, i, n=4, seed=29)
+    return f
+
+
+def sc_eel2(t):
+    """'...as charming as an eel': an eel wriggling slowly across."""
+    f = blank()
+    head = (t * 2.5) % 56 - 8
+    for i in range(16):
+        x = head - i
+        y = 6 + 2.5 * math.sin((x + t) * 0.6)
+        put(f, x, y, SLIME if i else GOLD); put(f, x, y + 1, SLIME if i else GOLD)
+    return f
+
+
+APPLE_R = ["    N    ", "    N    ", " NNN NNN ", "NNNNNNNNN", "NNNNNNNNN", "NNNNNNNNN", " NNNNNNN ", "  NN NN  "]
+
+
+def sc_rotten_apple(t):
+    """'...you're the king of sinful sots': a rotten brown apple with a worm poking in and out, stink rising."""
+    f = blank()
+    spr(f, APPLE_R, 15, 3, N=(150, 90, 10))
+    for x, y in ((17, 6), (21, 8), (19, 5)):
+        put(f, x, y, (60, 40, 0))
+    w = [0, 1, 2, 3, 2, 1][t % 6]
+    for k in range(w):
+        put(f, 24 + k, 6 - (k % 2), (255, 120, 160))
+    stink_lines(f, 11, 6, t); stink_lines(f, 27, 4, t + 1)
+    return f
+
+
+def sc_tomato2(t):
+    """'...a dead tomato splotched with moldy purple spots': purple mould spreading fast over a sagging tomato."""
+    f = blank()
+    cx, cy = 19.5, 6 + min(1, t // 5)
+    for y in range(H):
+        for x in range(W):
+            if math.hypot((x - cx) / 1.5, (y - cy) / (1.0 if t < 5 else 0.85)) <= 5.0:
+                f[y][x] = RED
+    spr(f, ["G G G", " GGG "], 17, max(0, int(cy) - 6), G=GREEN if t < 4 else (120, 140, 0))
+    r = random.Random(2)
+    spots = [(r.randrange(13, 27), r.randrange(2, 11)) for _ in range(30)]
+    for x, y in spots[:min(30, 3 + t * 3)]:
+        if f[y][x] == RED:
+            block(f, x, y, 2, 1, PURPLE)
+    return f
+
+
+def sc_hoagie(t):
+    """'...a three-decker sauerkraut and toadstool sandwich': a long hoagie, layers stacking up end to end."""
+    f = blank()
+    n = min(5, 1 + t)
+    layers = [(9, 2, (230, 170, 60)), (8, 1, GREEN), (7, 1, (240, 230, 140)), (6, 1, RED), (4, 2, (230, 170, 60))]
+    for k, (y, h, c) in enumerate(layers[:n]):
+        for x in range(3, 37):
+            for yy in range(y, y + h):
+                round_end = (x in (3, 36)) and yy in (4, 10)
+                if not round_end:
+                    put(f, x, yy, c)
+    if n >= 4:                                               # toadstool spots on the red layer
+        for x in range(6, 36, 5):
+            put(f, x, 6, WHITE)
+    if n >= 5:
+        for x in range(8, 34, 6):
+            put(f, x, 4, WHITE)                              # seeds on the roll
+    return f
+
+
+def walk_away(i):
+    """Fade-out: the little green figure tiptoes off into the distance, getting smaller, then gone; dark."""
+    f = blank()
+    snow(f, i, n=4, seed=41)
+    if i < 6:
+        sneaker2(f, 14 + i * 2, 4, i)
+    elif i < 10:
+        for k, (x, y) in enumerate([(27, 6), (29, 6), (31, 7), (33, 7)][i - 6:i - 5]):
+            block(f, x, y, 2, 3, GREEN); put(f, x, y - 1, GREEN)
+    elif i < 12:
+        put(f, 35, 7, GREEN)
+    else:
+        f = blank()
+    return f
+
+
+WALK_AWAY_SECS = [0.45] * 12 + [3.0]
+
+
+def sc_termites4(t):
+    """Teeth with green lips (as in the monster scene), termites crawling in the gaps."""
+    f = sc_termites3(t)
+    for x in range(2, 38):
+        put(f, x, 1, GREEN); put(f, x, 10, GREEN)
+    return f
