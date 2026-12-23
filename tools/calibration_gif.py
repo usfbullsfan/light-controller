@@ -9,7 +9,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, 'show')]
 from lib import to_img, blank, fill, put, W, H
 
 step, out = float(sys.argv[1]), sys.argv[2]
-corrected = '--corrected' in sys.argv   # T3: same as T1 but with the measured correction; should read 122.0 s
+corrected = '--corrected' in sys.argv   # apply tools/govee_timing.py; should then read 122.0 s on the net
 n = round(120 / step)
 ims, durs = [to_img(fill((255, 0, 0)))], [2000]
 for i in range(n):
