@@ -93,20 +93,21 @@ def sc_mistletoe_couple(t):
     return f
 
 
+PIE_SLICE = ["              CCC ",
+             "          TTTTTCCC",
+             "      TTTTTTTTTCCC",
+             "  TTTTTTTTTTTTTCCC",
+             "TTTTTTTTTTTTTTTCCC",
+             "FFFFFFFFFFFFFFFCCC",
+             "FFFFFFFFFFFFFFFCCC",
+             "FFFFFFFFFFFFFFFCCC",
+             "CCCCCCCCCCCCCCCCCC"]
+
+
 def sc_pumpkin_pie(t):
-    """'Later we'll have some pumpkin pie': a whole pumpkin pie seen from above, gold crust, whipped-cream dollops."""
+    """'Later we'll have some pumpkin pie': a thick slice of pumpkin pie (top, cut face, crust), no topping."""
     f = blank()
-    cx, cy = 19.5, 5.5
-    for y in range(H):
-        for x in range(W):
-            d = math.hypot((x - cx) / 1.6, y - cy)
-            if d <= 5.6:
-                f[y][x] = (255, 215, 110) if d > 4.4 else (255, 55, 0)   # pale crust, deep orange filling
-    for a in range(0, 360, 60):                              # dollops in a ring + one in the middle
-        r = math.radians(a + 30)
-        x, y = cx + 2.6 * 1.6 * math.cos(r), cy + 2.6 * math.sin(r)
-        put(f, x, y, WHITE); put(f, x + 1, y, WHITE)
-    block(f, 19, 5, 2, 2, WHITE)
+    spr(f, PIE_SLICE, 11, 2, T=(255, 125, 0), F=(255, 50, 0), C=(255, 215, 110))
     return f
 
 
