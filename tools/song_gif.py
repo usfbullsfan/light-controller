@@ -23,13 +23,16 @@ frames = [(title, 2.0)]   # (frame, seconds): song name first, so it's clear whi
 for c in [(255, 0, 0), (0, 0, 255), (255, 200, 0), (0, 255, 0)]:
     frames.append((fill(c), 1.0))
 frames.append((blank(), off))                       # blank = press play; dark through any pre-roll
+_dp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'song_drift.json')
+drift = json.load(open(_dp)).get(key, 0.0) if os.path.exists(_dp) else 0.0
+sc = 1 / (1 + drift)                                  # measured per-song drift on the real net (data/song_drift.json)
 for i, (t, code) in enumerate(cues):
     end = cues[i + 1][0] if i + 1 < len(cues) else song_len - off
     frs, secs = ALL[code][1], frame_secs(code)
     el, k = 0.0, 0
     while el < end - t - 1e-6:
         d = min(secs[k % len(secs)], end - t - el)
-        frames.append((frs[k % len(frs)], d)); el += d; k += 1
+        frames.append((frs[k % len(frs)], d * sc)); el += d; k += 1
 frames.append((blank(), 30.0))                       # dark after the song
 # merge identical neighbours, round to GIF's 10 ms steps keeping the running total exact
 merged = []

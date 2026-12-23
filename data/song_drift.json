@@ -1,0 +1,2 @@
+{"_note": "Per-song steady drift measured from full recordings on the net (Dec 22-23, fit of every scene change): positive = the net ran slow, so tools/song_gif.py shortens that show by this fraction. cancan measured ~0.0 (0.04%); wizards not measured.",
+ "deck": 0.0099, "madrussian": -0.0074, "nutrocker": -0.0042, "cancan": 0.0}
