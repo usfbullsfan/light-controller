@@ -61,47 +61,52 @@ def sc_rocking_tree(t):
 
 GIRL = ["  YYY  ",
         " YSSSY ",
-        " YSSSY ",
-        " RRRRR ",
+        "  SSS  ",
+        " WWWWW ",
         "  RRR  ",
         " RRRRR ",
         "RRRRRRR",
+        "WWWWWWW",
         "  S S  "]
 BOY = [" NNN ",
        " SSS ",
        " SSS ",
        "GGGGG",
        "GGGGG",
+       "GGGGG",
        " BBB ",
        " B B ",
        " B B "]
+SMALL_MISTLETOE = ["RR RR", " RRR ", "GGWGG", "G   G"]
 
 
 def sc_mistletoe_couple(t):
-    """'Mistletoe hung where you can see every couple...': a couple under the mistletoe leaning in, a heart pops."""
+    """'Mistletoe hung where you can see every couple...': a couple under the mistletoe leaning in, hearts pop."""
     f = blank()
-    spr(f, fl.MISTLETOE, 15, 0)
+    spr(f, SMALL_MISTLETOE, 17, 0)
     lean = 1 if t % 4 in (1, 2) or t >= 6 else 0
-    spr(f, GIRL, 11 + lean, 4)
-    spr(f, BOY, 24 - lean, 4)
+    spr(f, GIRL, 10 + lean, 3)
+    spr(f, BOY, 25 - lean, 3)
     if t >= 6:
-        for k, x in enumerate((3, 32)):
+        for k, x in enumerate((3, 33)):
             spr(f, fl.HEART_S, x, 5 - ((t + k) % 2), X=[RED, MAG][k])
     return f
 
 
-PIE = ["           WWW      ",
-       "          WWWWW  YY ",
-       "        OOOOOOOOOYY ",
-       "    OOOOOOOOOOOOOYY ",
-       "OOOOOOOOOOOOOOOOOYY ",
-       "YYYYYYYYYYYYYYYYYYY "]
-
-
 def sc_pumpkin_pie(t):
-    """'Later we'll have some pumpkin pie': a slice of pumpkin pie (crust under and behind) with whipped cream."""
+    """'Later we'll have some pumpkin pie': a whole pumpkin pie seen from above, gold crust, whipped-cream dollops."""
     f = blank()
-    spr(f, PIE, 11, 3 + (t % 2) * 0)
+    cx, cy = 19.5, 5.5
+    for y in range(H):
+        for x in range(W):
+            d = math.hypot((x - cx) / 1.6, y - cy)
+            if d <= 5.6:
+                f[y][x] = (255, 215, 110) if d > 4.4 else (255, 55, 0)   # pale crust, deep orange filling
+    for a in range(0, 360, 60):                              # dollops in a ring + one in the middle
+        r = math.radians(a + 30)
+        x, y = cx + 2.6 * 1.6 * math.cos(r), cy + 2.6 * math.sin(r)
+        put(f, x, y, WHITE); put(f, x + 1, y, WHITE)
+    block(f, 19, 5, 2, 2, WHITE)
     return f
 
 
