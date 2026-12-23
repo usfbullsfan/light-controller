@@ -162,6 +162,8 @@ M = {
     'M11': ('Globe', frames(mc.sc_globe), 1),
     'M12': ('Chant flashes', [mc.sc_chant(t) for t in range(8)], 1),
     'M13': ('Hook finale', [mc.finale(i) for i in range(len(mc.FINALE_SECS))], mc.FINALE_SECS),
+    'M15': ('Snow day, kids playing', frames(mc.sc_snow_play), 1),
+    'M16': ('Boy band dancing', frames(mc.sc_boy_band), 1),
     'M14': ('Intro hook, word by word', [mc.intro_word(i) for i in range(len(mc.INTRO_WORDS))], mc.INTRO_WORD_SECS),
 }
 ALL = {**N, **X, **P, **K, **I, **L, **B, **M}

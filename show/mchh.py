@@ -206,3 +206,45 @@ def finale(i):
 
 
 FINALE_SECS = [0.58] * 8 + [6.0]
+
+
+KID_S = [" S ", "XXX", "XXX", "B B"]                            # small kid, far away (3 x 4)
+SNOWMAN_S = [" W ", "WWW", "WWW"]
+
+
+def sc_snow_play(t):
+    """'...cuz school's out': a snowy field, kids playing in the distance (snowball fight, a snowman), snow falling."""
+    f = blank()
+    for x in range(W):
+        put(f, x, 11, WHITE)                                 # snowy ground
+    snow(f, t, n=7, seed=21)
+    spr(f, SNOWMAN_S, 18, 8)
+    put(f, 19, 7, ORG)
+    for k, (x, c) in enumerate(((6, RED), (11, GREEN), (27, BLUE), (32, MAG))):
+        hop = 1 if (t + k) % 3 == 0 else 0
+        spr(f, KID_S, x, 7 - hop, X=c)
+    p = t % 5                                                # snowball flying back and forth
+    bx = 9 + p * 5 if (t // 5) % 2 == 0 else 29 - p * 5
+    put(f, bx, 6 - (2 if p in (1, 2, 3) else 0) + (1 if p == 2 else 0) * 0, WHITE)
+    return f
+
+
+GUY = {
+    'up':    ["X SS X", "X SS X", " XXXX ", "  XX  ", "  XX  ", " X  X ", " X  X "],
+    'out':   ["  SS  ", "  SS  ", "XXXXXX", "  XX  ", "  XX  ", " X  X ", "X    X"],
+    'point': ["  SS X", "  SSX ", " XXX  ", "X XX  ", "  XX  ", " X  X ", " X  X "],
+    'down':  ["      ", "  SS  ", "  SS  ", " XXXX ", "X XX X", " X  X ", "XX  XX"],
+}
+MOVES = ['out', 'up', 'out', 'point', 'down', 'up', 'point', 'out', 'down', 'up']
+
+
+def sc_boy_band(t):
+    """Five guys dancing in sync, boy-band style (generic figures, not likenesses), a spotlight sweep on the beat."""
+    f = blank()
+    pose = GUY[MOVES[t % len(MOVES)]]
+    for k, c in enumerate((WHITE, CYAN, GOLD, MAG, GREEN)):
+        spr(f, pose, 1 + k * 8, 3, X=c)
+    for x in range(W):                                       # stage edge, lights chasing
+        if (x + t) % 4 == 0:
+            put(f, x, 11, [RED, GOLD, BLUE][(x // 4) % 3])
+    return f
