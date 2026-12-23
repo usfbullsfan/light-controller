@@ -863,3 +863,24 @@ def sc_termites4(t):
     for x in range(2, 38):
         put(f, x, 1, GREEN); put(f, x, 10, GREEN)
     return f
+
+
+EYE = {
+    'open':   ["  XXXXX  ", " XXXXXXX ", "XXXKKXXXX", "XXXKKXXXX", " XXXXXXX ", "  XXXXX  "],
+    'narrow': ["         ", " XXXXXXX ", "XXXKKXXXX", " XXXXXXX ", "         ", "         "],
+    'slit':   ["         ", "         ", "XXXXXXXXX", "         ", "         ", "         "],
+    'shut':   ["         ", "         ", "         ", "         ", "         ", "         "],
+}
+EYE_SEQ = ['open', 'shut', 'open', 'shut', 'open', 'narrow', 'slit', 'shut']
+
+
+def eyes_in_dark(i):
+    """Fade-out: two white eyes peering out of the dark, blinking slowly, narrowing, then closing."""
+    f = blank()
+    st = EYE_SEQ[min(i, len(EYE_SEQ) - 1)]
+    spr(f, EYE[st], 7, 3, X=WHITE)
+    spr(f, [r[::-1] for r in EYE[st]], 24, 3, X=WHITE)
+    return f
+
+
+EYES_SECS = [1.0, 0.2, 1.1, 0.2, 0.9, 0.7, 0.5, 3.0]
