@@ -7,6 +7,7 @@ import cancan as cc
 import intro as it
 import fancy as fl
 import rockin as rk
+import mchh as mc
 
 X = {
     'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
@@ -146,7 +147,23 @@ B = {
     'B12': ('Sax solo', frames(rk.sc_sax), 1),
     'B13': ('Rockin finale', [rk.finale(i) for i in range(len(rk.FINALE_SECS))], rk.FINALE_SECS),
 }
-ALL = {**N, **X, **P, **K, **I, **L, **B}
+# Merry Christmas, Happy Holidays (NSYNC); bpf in beats of 0.5805 s (103.4 bpm)
+M = {
+    'M01': ('Stars twinkle on', frames(mc.sc_intro_twinkle), 1),
+    'M02': ('Hook words', [mc.sc_hook_words(t) for t in range(8)], 2),
+    'M03': ('Night sky', frames(mc.sc_night_sky), 1),
+    'M04': ('Kids jumping', frames(mc.sc_kids), 1),
+    'M05': ('Tree and gifts', frames(mc.sc_tree_gifts), 1),
+    'M06': ('Floor to ceiling', frames(mc.sc_floor_ceiling), 1),
+    'M07': ('Xmas time is here', [mc.sc_time_words(t) for t in range(4)], 1),
+    'M08': ('Star sends love', [mc.star_sends_love(i) for i in range(len(mc.STAR_LOVE_SECS))], mc.STAR_LOVE_SECS),
+    'M09': ('School bus', frames(mc.sc_school_bus), 0.5),
+    'M10': ('Love in the air', frames(mc.sc_love_air), 0.5),
+    'M11': ('Globe', frames(mc.sc_globe), 1),
+    'M12': ('Chant flashes', [mc.sc_chant(t) for t in range(8)], 1),
+    'M13': ('Hook finale', [mc.finale(i) for i in range(len(mc.FINALE_SECS))], mc.FINALE_SECS),
+}
+ALL = {**N, **X, **P, **K, **I, **L, **B, **M}
 
 NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
             (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),
@@ -170,6 +187,7 @@ SHOWS = {
     'cancan': dict(title='Christmas Can-Can', song='christmas_can-can', cues=[], bar=4 * 0.395),
     'fancy': dict(title='Fancy Like Christmas', song='fancy_like', cues=[], bar=8 * 0.3715),
     'rockin': dict(title="Rockin' Around the Christmas Tree", song='rockin_around', cues=[], bar=4 * 0.418),
+    'mchh': dict(title='Merry Christmas, Happy Holidays', song='mchh', cues=[], bar=4 * 0.5805),
 }
 
 
@@ -181,7 +199,7 @@ def scenes_for(key):
     return {c: ALL[c] for c in sorted(codes)}
 
 
-BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715, 'rockin': 0.418}
+BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715, 'rockin': 0.418, 'mchh': 0.5805}
 
 
 
@@ -190,7 +208,7 @@ def frame_secs(code):
     name, frs, bpf = ALL[code]
     if isinstance(bpf, list):
         return list(bpf)
-    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy'], 'B': BEAT['rockin']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
+    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy'], 'B': BEAT['rockin'], 'M': BEAT['mchh']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
     return [beat * bpf] * len(frs)
 
 
