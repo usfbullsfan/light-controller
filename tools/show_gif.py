@@ -12,7 +12,11 @@ from lib import to_img, blank, fill, put
 from thin import thin_text
 from govee_timing import compensate
 
-title, out, keys = sys.argv[1], sys.argv[2], sys.argv[3:]
+args = sys.argv[1:]
+scale = 10
+if args[0].startswith('--scale='):
+    scale = int(args.pop(0).split('=')[1])
+title, out, keys = args[0], args[1], args[2:]
 beats = json.load(open(os.path.join(HERE, 'data', 'analysis', 'beats.json')))
 _dp = os.path.join(HERE, 'data', 'song_drift.json')
 drifts = json.load(open(_dp)) if os.path.exists(_dp) else {}
@@ -84,7 +88,7 @@ for f, d in frames:
     else:
         merged.append([f, d])
 comp = compensate(merged)
-ims, delays = [to_img(f) for f, _ in comp], [d for _, d in comp]
+ims, delays = [to_img(f, scale) for f, _ in comp], [d for _, d in comp]
 ims[0].save(out, save_all=True, append_images=ims[1:], duration=delays, loop=0, disposal=1, optimize=False)
 print(f'{title}: {len(keys)} songs, {len(ims)} frames, GIF {sum(delays)/1000/60:.1f} min, '
       f'{os.path.getsize(out)/1e6:.2f} MB -> {out}')
