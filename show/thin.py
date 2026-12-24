@@ -57,7 +57,14 @@ def _width(text, font, gap):
 
 
 def thin_text(f, text, y0=2, swap=0, x0=None, gap=1):
-    font = T4 if _width(text, T4, gap) <= W - 2 or not all(c in T3 for c in text) else T3
+    # The net smears each lit pixel into its neighbour, so 3-wide letters (1-px holes) fill in and become unreadable.
+    # Always use the 4-wide letters; a word that doesn't fit with 1-px gaps drops the gaps (letters alternate colour,
+    # so they still read apart). 3-wide letters only as a last resort.
+    font = T4
+    if _width(text, T4, gap) > W - 1:
+        gap = 0
+    if _width(text, T4, gap) > W and all(c in T3 for c in text):
+        font, gap = T3, 1
     width = _width(text, font, gap)
     x = (W - width) // 2 if x0 is None else x0
     k = 0

@@ -56,8 +56,8 @@ def sc_chant(t):
     """'Let me hear you': the hook words cut out of big flashes of colour."""
     txt = blank(); thin_text(txt, HOOK[t % 4], 2)
     if t % 2 == 0:
-        bg = [RED, GREEN, GOLD, MAG, CYAN][(t // 2) % 5]
-        return [[K if txt[y][x] != K else bg for x in range(W)] for y in range(H)]
+        bg = [RED, GREEN, BLUE, MAG][(t // 2) % 4]          # white words on the flash (black words got lost)
+        return [[WHITE if txt[y][x] != K else bg for x in range(W)] for y in range(H)]
     return txt
 
 
@@ -198,8 +198,8 @@ def finale(i):
     if i < 8:
         txt = blank(); thin_text(txt, HOOK[i % 4], 2)
         if i % 2 == 0:
-            bg = [RED, GREEN, GOLD, WHITE][(i // 2) % 4]
-            f = [[K if txt[y][x] != K else bg for x in range(W)] for y in range(H)]
+            bg = [RED, GREEN, BLUE, MAG][(i // 2) % 4]
+            f = [[WHITE if txt[y][x] != K else bg for x in range(W)] for y in range(H)]
         else:
             f = txt
     return f

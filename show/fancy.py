@@ -493,9 +493,9 @@ def finale(i):
     f = blank()
     if i < 6:
         txt = blank(); thin_text(txt, "FANCY", 2)
-        bg = [RED, GREEN, GOLD, MAG, CYAN, WHITE][i]
+        bg = [RED, GREEN, BLUE, MAG, RED, GREEN][i]
         if i % 2 == 0:
-            f = [[K if txt[y][x] != K else bg for x in range(W)] for y in range(H)]
+            f = [[WHITE if txt[y][x] != K else bg for x in range(W)] for y in range(H)]
         else:
             f = txt
     return f

@@ -1,2 +1,13 @@
-{"_note": "Per-song steady drift measured from full recordings on the net (Dec 22-23, fit of every scene change): positive = the net ran slow, so tools/song_gif.py shortens that show by this fraction. cancan measured ~0.0 (0.04%); wizards not measured.",
- "deck": 0.0099, "madrussian": -0.0074, "nutrocker": -0.0042, "cancan": 0.0}
+{
+ "_note": "Per-song steady drift measured from full recordings on the net (fit of every scene change): positive = the net ran slow, so tools/song_gif.py shortens that show by this fraction. Show 1 measured Dec 22-23 (cancan ~0, wizards not measured); Show 2 measured from the Dec 23 recordings.",
+ "deck": 0.0099,
+ "madrussian": -0.0074,
+ "nutrocker": -0.0042,
+ "cancan": 0.0,
+ "sleigh": -0.0212,
+ "holly": -0.0101,
+ "mchh": -0.0027,
+ "grinch": -0.0065,
+ "fancy": -0.0014,
+ "rockin": -0.0034
+}
