@@ -9,6 +9,7 @@ import fancy as fl
 import rockin as rk
 import mchh as mc
 import grinch as gr
+import sleigh as sl
 
 X = {
     'X01': ('Blizzard', frames(sc_ice_storm), 0.5),
@@ -204,7 +205,21 @@ G = {
     'G32': ('Eyes in the dark', [gr.sly_eyes(i) for i in range(len(gr.EYES_SECS))], gr.EYES_SECS),
     'G31': ('Sneaks away into the dark', [gr.walk_away(i) for i in range(len(gr.WALK_AWAY_SECS))], gr.WALK_AWAY_SECS),
 }
-ALL = {**N, **X, **P, **K, **I, **L, **B, **M, **G}
+# Sleigh Ride (The Ronettes); bpf in beats of 0.6502 s (92.3 bpm)
+R = {
+    'R01': ('Horse and sleigh', frames(sl.sc_sleigh_ride), 0.5),
+    'R02': ('Sleigh bells', frames(sl.sc_sleigh_bells), 0.5),
+    'R03': ('Friends waving in the snow', frames(sl.sc_friends), 1),
+    'R04': ('Together with you', frames(sl.sc_together), 0.5),
+    'R05': ('Giddy-up gallop', [sl.sc_giddyup(t) for t in range(9)], 0.5),
+    'R06': ('Holding hands', frames(sl.sc_holding_hands), 0.5),
+    'R07': ('Gliding along with a song', frames(sl.sc_gliding_song), 0.5),
+    'R08': ('Rosy cheeks', frames(sl.sc_rosy), 1),
+    'R09': ('Two birds of a feather', frames(sl.sc_two_birds), 1),
+    'R10': ('The road before us', frames(sl.sc_road), 0.5),
+    'R11': ('Sleigh rides off', [sl.finale(i) for i in range(len(sl.FINALE_SECS))], sl.FINALE_SECS),
+}
+ALL = {**N, **X, **P, **K, **I, **L, **B, **M, **G, **R}
 
 NUT_CUES = [(0.0, 'N01'), (2.8, 'N08'), (7.3, 'N02'), (13.6, 'N03'), (18.6, 'N04'), (24.4, 'N05'),
             (36.7, 'N06'), (47.3, 'X15'), (58.1, 'N07'), (66.7, 'N16'), (81.7, 'N12'), (86.3, 'N18'),
@@ -230,6 +245,7 @@ SHOWS = {
     'rockin': dict(title="Rockin' Around the Christmas Tree", song='rockin_around', cues=[], bar=4 * 0.418),
     'mchh': dict(title='Merry Christmas, Happy Holidays', song='mchh', cues=[], bar=4 * 0.5805),
     'grinch': dict(title="You're a Mean One", song='grinch', cues=[], bar=4 * 0.5573),
+    'sleigh': dict(title='Sleigh Ride', song='sleigh', cues=[], bar=4 * 0.6502),
 }
 
 
@@ -241,7 +257,7 @@ def scenes_for(key):
     return {c: ALL[c] for c in sorted(codes)}
 
 
-BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715, 'rockin': 0.418, 'mchh': 0.5805, 'grinch': 0.5573}
+BEAT = {'nutrocker': 0.325, 'wizards': 0.395, 'madrussian': 0.441, 'deck': 0.3715, 'cancan': 0.395, 'fancy': 0.3715, 'rockin': 0.418, 'mchh': 0.5805, 'grinch': 0.5573, 'sleigh': 0.6502}
 
 
 
@@ -250,7 +266,7 @@ def frame_secs(code):
     name, frs, bpf = ALL[code]
     if isinstance(bpf, list):
         return list(bpf)
-    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy'], 'B': BEAT['rockin'], 'M': BEAT['mchh'], 'G': BEAT['grinch']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
+    beat = {'N': BEAT['nutrocker'], 'P': BEAT['deck'], 'K': BEAT['cancan'], 'L': BEAT['fancy'], 'B': BEAT['rockin'], 'M': BEAT['mchh'], 'G': BEAT['grinch'], 'R': BEAT['sleigh']}.get(code[0], (0.395 + 0.441) / 2)  # X: avg
     return [beat * bpf] * len(frs)
 
 

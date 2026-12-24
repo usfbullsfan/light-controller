@@ -16,7 +16,7 @@ off = max(0.0, a['lead_in_s'] - a.get('silence_s', 0.0))
 song_len = a['duration_s'] - a.get('silence_s', 0.0)
 cues = resolved_cues(key)
 
-TITLES = {'deck': 'DECK', 'wizards': 'WIZARDS', 'cancan': 'CAN CAN', 'madrussian': 'RUSSIAN', 'nutrocker': 'NUTROCKER', 'fancy': 'FANCY', 'rockin': 'ROCKIN', 'mchh': 'MERRY', 'grinch': 'MEAN ONE'}
+TITLES = {'deck': 'DECK', 'wizards': 'WIZARDS', 'cancan': 'CAN CAN', 'madrussian': 'RUSSIAN', 'nutrocker': 'NUTROCKER', 'fancy': 'FANCY', 'rockin': 'ROCKIN', 'mchh': 'MERRY', 'grinch': 'MEAN ONE', 'sleigh': 'SLEIGH'}
 from thin import thin_text
 title = blank(); thin_text(title, TITLES.get(key, key.upper()), 2)
 frames = [(title, 2.0)]   # (frame, seconds): song name first, so it's clear which GIF started
