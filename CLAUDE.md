@@ -73,6 +73,8 @@ Switch uploaded DIY scenes on cue instead of streaming:
 - Black background. Dim colours render bright (a 30,0,30 background showed as lavender). Use full-brightness colours only.
 - Features >= 2 px; 1-px dark gaps smear away. Lit details on black survive better than dark details on lit areas.
 - Few, bold objects per scene. The net sags in the middle.
+- Any writing uses the skinny font (show/thin.py). A lot of detail is lost on the real net. (Learned at the first full show,
+  2026-12-23; don't retro-change shipped shows, recordings already exist.)
 
 ## Files
 - `show/` scene generators (each scene = 10 frames of 40x12 RGB), `show/shows.py` = scene catalog + `BEAT` per show.
