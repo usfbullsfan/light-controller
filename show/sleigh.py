@@ -180,3 +180,156 @@ def finale(i):
 
 
 FINALE_SECS = [0.65] * 6 + [1.0] * 5 + [1.2, 1.2, 4.0]
+
+
+# ---------------------------------------------------------------------------------------------- Dec 23 review redo
+from thin import thin_text
+
+
+def horse_sleigh(f, x, y, t):
+    """Sleigh with two riders (hats, faces) pulled by the white horse, bells on the harness."""
+    spr(f, SLEIGH, x, y + 2)
+    spr(f, ["RR GG", "SS SS"], x + 2, y, R=RED, G=GREEN)     # two riders sitting in the sleigh
+    for k in range(3):
+        put(f, x + 10 + k, y + 3, GOLD)
+    spr(f, HORSE[t % 2], x + 12, y)
+
+
+def sleigh_cross(n):
+    """A full crossing (sleigh enters at the left, leaves at the right) spread over n frames."""
+    def frame(i):
+        f = blank()
+        for x in range(W):
+            put(f, x, 11, WHITE)
+        snow(f, i, n=5, seed=51)
+        horse_sleigh(f, -26 + i * 66 / (n - 1), 4, i)
+        return f
+    return frame
+
+
+def sc_gliding2(i, n=13):
+    f = sleigh_cross(n)(min(i, n - 1))
+    x = -26 + min(i, n - 1) * 66 / (n - 1)
+    for k in range(3):
+        note(f, x - 6 - k * 6, 1 + (i + k) % 3, fl.NOTE_C[k])
+    return f
+
+
+BIG_FRIEND = ["  SS  ", "  SS  ", "XXXXXX", "XXXXXX", "XXXXXX", " XXXX ", " B  B ", " B  B "]
+BIG_FRIEND_WAVE = ["S SS  ", "XSSS  ", "XXXXXX", " XXXXX", " XXXXX", " XXXX ", " B  B ", " B  B "]
+
+
+def yoo_hoo(i):
+    """'...friends are calling yoo-hoo': big friends waving in heavy snow, then YOO HOO."""
+    f = blank()
+    if i < 4:
+        for x in range(W):
+            put(f, x, 11, WHITE)
+        for k, (x, c) in enumerate(((7, RED), (17, GREEN), (27, BLUE))):
+            spr(f, BIG_FRIEND_WAVE if (i + k) % 2 == 0 else BIG_FRIEND, x, 3, X=c)
+        snow(f, i, n=16, seed=13)
+    else:
+        thin_text(f, "YOO HOO", 2, swap=i % 2)
+        snow(f, i, n=6, seed=13)
+    return f
+
+
+YOO_SECS = [0.65] * 4 + [0.65] * 4 + [2.0]
+
+
+def sc_fireplace(t):
+    """'...comfy cozy are we': a full-screen fireplace: brick surround, mantel with a lit garland, stockings hanging,
+    candles, and a crackling fire."""
+    f = blank()
+    for y in range(3, H):                                    # brick surround
+        for x in range(4, 36):
+            if not (12 <= x <= 27 and y >= 6):
+                f[y][x] = (170, 40, 20) if (x + (y % 2) * 2) % 4 else (120, 25, 10)
+    for x in range(2, 38):                                   # mantel
+        put(f, x, 3, WHITE)
+    for x in range(2, 38):                                   # garland with lights on top of the mantel
+        put(f, x, 2, GREEN)
+        if (x + t) % 4 == 0:
+            put(f, x, 2, LIGHT_COLS[(x // 4) % len(LIGHT_COLS)])
+    for x in (8, 31):                                        # candles
+        put(f, x, 1, WHITE); put(f, x, 0, [GOLD, ORG][(t + x) % 2])
+    for x0, c in ((5, RED), (30, GREEN)):                    # stockings hanging off the mantel
+        spr(f, ["WWWW ", " XXX ", " XXX ", " XXXX", "XXXXX"], x0, 4, X=c)
+    r = random.Random(t)                                     # fire
+    for x in range(13, 27):
+        h = 2 + r.randrange(5)
+        for k in range(h):
+            fr = k / max(1, h - 1)
+            put(f, x, 11 - k, (255, 230, 90) if fr < 0.3 else (ORG if fr < 0.7 else RED))
+    for x in range(12, 28):
+        put(f, x, 11, (150, 90, 10))                         # logs
+    return f
+
+
+BIG_BIRD = ["  XXX   ", " XXXXX  ", "XXXXXXYY", "XXXXXXX ", " XXXXX  ", "   XX   "]
+
+
+def sc_two_birds2(t):
+    """'...like two birds of a feather': two big birds on a branch, leaning in to cuddle, a heart between them."""
+    f = blank()
+    for x in range(2, 38):
+        put(f, x, 9, (150, 90, 10))
+    lean = 1 if t % 4 in (1, 2) else 0
+    spr(f, BIG_BIRD, 10 + lean, 3, X=RED)
+    spr(f, [r[::-1] for r in BIG_BIRD], 22 - lean, 3, X=CYAN)
+    if lean:
+        spr(f, fl.HEART_S, 18, 0, X=MAG)
+    for x in (12, 14, 24, 26):
+        put(f, x + lean * (1 if x < 20 else -1), 9, GOLD)   # feet
+    return f
+
+
+def finale2(i):
+    """Fade-out: the sleigh rides off toward the horizon, smaller and smaller, then MERRY CHRISTMAS, then dark."""
+    f = blank()
+    snow(f, i, n=6, seed=61)
+    if i < 6:
+        horse_sleigh(f, 4 + i * 3, 4, i)
+    elif i < 11:
+        s = i - 6
+        x = 24 + s * 2
+        block(f, x, 7, max(1, 4 - s), 2, RED); block(f, x + 4 - s, 6, max(1, 3 - s // 2), 2, WHITE)
+    elif i < 13:
+        put(f, 36, 8, GOLD)
+    elif i < 17:
+        f = blank()
+        thin_text(f, ["MERRY", "CHRISTMAS"][i % 2], 2, swap=i % 2)
+    else:
+        f = blank()
+    return f
+
+
+FINALE2_SECS = [0.65] * 6 + [1.0] * 5 + [1.0, 1.0] + [1.3] * 4 + [3.0]
+
+
+def sc_fireplace2(t):
+    """'...comfy cozy are we': full-screen fireplace: mantel with a lit garland and candles, stockings hanging at the
+    sides, red brick pillars and lintel framing a crackling fire."""
+    f = blank()
+    for x in range(1, 39):
+        put(f, x, 3, WHITE)                                  # mantel
+        put(f, x, 2, GREEN)                                  # garland
+        if (x + t) % 4 == 0:
+            put(f, x, 2, LIGHT_COLS[(x // 4) % len(LIGHT_COLS)])
+    for x in (12, 27):
+        put(f, x, 1, WHITE); put(f, x, 0, [GOLD, ORG][(t + x) % 2])     # candles
+    for x in range(9, 31):
+        put(f, x, 4, RED)                                    # lintel
+    for y in range(4, H):
+        for x in (9, 10, 29, 30):
+            put(f, x, y, RED)                                # pillars
+    for x0, c in ((2, RED), (33, GREEN)):
+        spr(f, ["WWWW ", " XXX ", " XXX ", " XXXX", "XXXXX"], x0, 4, X=c)   # stockings
+    r = random.Random(t)
+    for x in range(12, 28):
+        h = 2 + r.randrange(5)
+        for k in range(h):
+            fr = k / max(1, h - 1)
+            put(f, x, 10 - k, (255, 230, 90) if fr < 0.3 else (ORG if fr < 0.7 else RED))
+        put(f, x, 11, (150, 90, 10))                         # logs
+    return f
