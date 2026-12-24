@@ -946,3 +946,33 @@ HEART_XS3 = ["X X", "XXX", " X "]
 HEART_XL3 = [" XXX   XXX ", "XXXXX XXXXX", "XXXXXXXXXXX", "XXXXXXXXXXX", " XXXXXXXXX ", "  XXXXXXX  ", "   XXXXX   ",
              "    XXX    ", "     X     "]
 FINALE_SECS = [0.8, 0.8, 0.8] + [0.6] * 4 + [0.7] * 8 + [0.6] * 7 + [3.0]
+
+
+def lights_out(i):
+    """Fade-out: the village all lit up; a green dot appears in the leftmost window and that window goes dark, then
+    the 2nd, the 3rd, the 4th; then the last roof lights go and it's black."""
+    f = blank()
+    house, step = divmod(max(0, i - 1), 2)                  # frame 0: all lit; then (dot, out) per house
+    for k, (x0, y0, w) in enumerate(HOUSES):
+        out = k < house or (k == house and step == 1 and i >= 1)
+        for x in range(x0, x0 + w):
+            put(f, x, y0 + 1, WHITE)
+        put(f, x0 + w // 2, y0, WHITE)
+        for y in range(y0 + 2, H):
+            put(f, x0, y, WHITE); put(f, x0 + w - 1, y, WHITE)
+        wx, wy = x0 + w // 2 - 1, y0 + 3
+        if not out:
+            block(f, wx, wy, 2, 2, GOLD)
+            for j, x in enumerate(range(x0, x0 + w, 2)):
+                put(f, x, y0 + 1, LIGHT_COLS[(j + i + x0) % len(LIGHT_COLS)])
+        if k == house and step == 0 and i >= 1:
+            put(f, wx, wy + 1, SLIME); put(f, wx + 1, wy + 1, SLIME)    # the green dot in the window
+    snow(f, i, n=5, seed=47)
+    if i >= 9:
+        f = blank()
+        if i == 9:
+            snow(f, i, n=5, seed=47)
+    return f
+
+
+LIGHTS_OUT_SECS = [1.2] + [1.0, 0.7] * 4 + [1.2, 3.0]
