@@ -395,3 +395,45 @@ def ring_icons(icon_frames):
             thin_text(f, RING_WORDS[(k // 2) % len(RING_WORDS)], 2, swap=(k // 2) % 2)
             out.append(f)
     return out
+
+
+from thin import _width, T4
+
+
+def tow_merry(n=16):
+    """Finale: the sleigh drives in from the left towing MERRY on a rope; MERRY stops in the middle, the rope drops
+    and the sleigh drives off the right edge."""
+    tw = _width("MERRY", T4, 1)
+    final = (W - tw) // 2
+    rope = 3
+    start = -(tw + rope + 26)
+    end = W + 1 - (tw + rope)          # sleigh fully off the right edge
+    frames = []
+    for i in range(n):
+        d = round(start + (end - start) * i / (n - 1))
+        tx = min(d, final)
+        f = blank()
+        snow(f, i, n=4, seed=71)
+        thin_text(f, "MERRY", 2, x0=tx)
+        sx = d + tw + rope
+        horse_sleigh(f, sx, 4, i)
+        if tx == d:                    # still hitched: rope from the Y to the sleigh's back
+            for x in range(tx + tw, sx):
+                put(f, x, 7, GOLD)
+        frames.append(f)
+    return frames
+
+
+def finale4():
+    frames = tow_merry(16)
+    secs = [0.5] * 16
+    for k, w in enumerate(["MERRY", "CHRISTMAS", "MERRY", "CHRISTMAS"]):
+        if k:
+            f = blank(); thin_text(f, w, 2, swap=k % 2); frames.append(f); secs.append(1.3)
+    secs[-4 + 0] = secs[-4]           # (keep list lengths aligned)
+    secs[15] = 2.0                     # MERRY settles in the middle before CHRISTMAS
+    frames.append(blank()); secs.append(3.0)
+    return frames, secs
+
+
+FINALE4 = finale4()

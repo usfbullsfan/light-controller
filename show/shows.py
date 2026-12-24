@@ -218,7 +218,7 @@ R = {
     'R08': ('Cozy fireplace', frames(sl.sc_fireplace2), 0.5),
     'R09': ('Two birds of a feather', frames(sl.sc_two_birds3), 1),
     'R10': ('The road before us', frames(sl.sc_road), 0.5),
-    'R11': ('Sleigh rides off, MERRY CHRISTMAS', [sl.finale3(i) for i in range(len(sl.FINALE2_SECS))], sl.FINALE2_SECS),
+    'R11': ('Sleigh rides off, MERRY CHRISTMAS', sl.FINALE4[0], sl.FINALE4[1]),
     'R12': ('Icons + RING A LING', sl.ring_icons(frames(sc_icons_pop)), 0.5),
 }
 # A Holly Jolly Christmas (Burl Ives); bpf in beats of 0.418 s
@@ -227,7 +227,7 @@ H = {
     'H02': ('Walk down the street', frames(hj.sc_street), 1),
     'H03': ('Kiss her once', frames(hj.sc_kiss), 1),
     'H04': ('In case you didn\'t hear', frames(hj.sc_megaphone), 1),
-    'H05': ('Wreath finale', [hj.finale3(i) for i in range(len(hj.FINALE3_SECS))], hj.FINALE3_SECS),
+    'H05': ('Wreath finale', [hj.finale4(i) for i in range(len(hj.FINALE4_SECS))], hj.FINALE4_SECS),
     'H06': ('Friends waving (big)', frames(hj.sc_wavers), 0.5),
     'H07': ('Big mistletoe', frames(hj.sc_big_mistletoe2), 1),
     'H08': ('KISSHERONCEFORME', hj.KISS2[0], hj.KISS2[1]),

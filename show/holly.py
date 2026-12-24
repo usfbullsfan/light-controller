@@ -296,3 +296,20 @@ def build_words(words, end_hold=2.0, min_s=0.15):
 
 KISS2 = build_words([("KISS", 0.0), ("HER", 0.42), ("ONCE", 0.7), ("FOR", 1.42), ("ME", 1.6)])
 HEAR2 = build_words([("IN", 0.0), ("CASE", 0.32), ("YOU", 0.58), ("DIDNT", 0.94), ("HEAR", 1.64)])
+
+
+def finale4(i):
+    """Outro to the real end of the track (~128.7 s): wreath builds and twinkles, HOLLY / JOLLY, dark."""
+    f = blank()
+    if i < 8:
+        wreath(f, 19.5, 5.5, i)
+        if i >= 4:
+            for k, (x, y) in enumerate(((4, 2), (35, 2), (4, 9), (35, 9))):
+                if (k + i) % 2 == 0:
+                    sparkle(f, x, y, [GOLD, WHITE][k % 2])
+    elif i < 10:
+        thin_text(f, ["HOLLY", "JOLLY"][i % 2], 2, swap=i % 2)
+    return f
+
+
+FINALE4_SECS = [0.5] * 8 + [0.7, 0.7] + [1.0]
