@@ -333,3 +333,65 @@ def sc_fireplace2(t):
             put(f, x, 10 - k, (255, 230, 90) if fr < 0.3 else (ORG if fr < 0.7 else RED))
         put(f, x, 11, (150, 90, 10))                         # logs
     return f
+
+
+# ---- Dec 23 second review -------------------------------------------------------------------------------------
+def sc_together2(t):
+    """'...a sleigh ride together with you': the sleigh, hearts bobbing in the sky above the riders (not over them)."""
+    f = blank()
+    for x in range(W):
+        put(f, x, 11, WHITE)
+    horse_sleigh(f, 6, 5, t)
+    for k, x in enumerate((5, 11, 30)):
+        if (t + k) % 3 != 2:
+            spr(f, fl.HEART_S, x, (t + k) % 2, X=[RED, MAG, RED][k])
+    return f
+
+
+TALL_BIRD = ["      XX  ",
+             "     XXXYY",
+             "     XXXX ",
+             "    XXXX  ",
+             "  XXXXXX  ",
+             " XXXXXXX  ",
+             "XXXXXXX   ",
+             "XX XXX    ",
+             "X   Y Y   ",
+             "    Y Y   "]
+
+
+def sc_two_birds3(t):
+    """'...like two birds of a feather': two songbirds (head, beak, tail, legs) on a branch, leaning in, heart."""
+    f = blank()
+    for x in range(2, 38):
+        put(f, x, 11, (150, 90, 10))
+    lean = 1 if t % 4 in (1, 2) else 0
+    spr(f, TALL_BIRD, 8 + lean, 1, X=RED, Y=GOLD)
+    spr(f, [r[::-1] for r in TALL_BIRD], 22 - lean, 1, X=CYAN, Y=GOLD)
+    if lean:
+        spr(f, fl.HEART_S, 18, 0, X=MAG)
+    return f
+
+
+def finale3(i):
+    f = finale2(i)
+    if 13 <= i < 17:
+        f = blank()
+        thin_text(f, ["MERRY", "CHRISTMAS"][(i - 13) % 2], 2, swap=(i - 13) % 2)
+    return f
+
+
+RING_WORDS = ["RING", "A LING", "A LING", "A LING", "JING", "A LING"]
+
+
+def ring_icons(icon_frames):
+    """'Ring-a-ling-a-ling-a-ling-a-jing-a-ling': Christmas icons alternating with the ring-a-ling words."""
+    out = []
+    for k in range(12):
+        if k % 2 == 0:
+            out.append(icon_frames[(k // 2) % len(icon_frames)])
+        else:
+            f = blank()
+            thin_text(f, RING_WORDS[(k // 2) % len(RING_WORDS)], 2, swap=(k // 2) % 2)
+            out.append(f)
+    return out

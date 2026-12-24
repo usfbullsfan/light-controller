@@ -211,14 +211,15 @@ R = {
     'R01': ('Horse and sleigh crossing', [sl.sleigh_cross(16)(i) for i in range(16)], 0.5),
     'R02': ('Sleigh bells', frames(sl.sc_sleigh_bells), 0.5),
     'R03': ('Friends waving, YOO HOO', [sl.yoo_hoo(i) for i in range(len(sl.YOO_SECS))], sl.YOO_SECS),
-    'R04': ('Together with you', frames(sl.sc_together), 0.5),
+    'R04': ('Together with you', frames(sl.sc_together2), 0.5),
     'R05': ('Giddy-up gallop', [sl.sc_giddyup(t) for t in range(9)], 0.5),
     'R06': ('Holding hands', frames(sl.sc_holding_hands), 0.5),
     'R07': ('Gliding along with a song', [sl.sc_gliding2(i) for i in range(13)] + [sl.sc_gliding2(12)], [0.33] * 13 + [3.0]),
     'R08': ('Cozy fireplace', frames(sl.sc_fireplace2), 0.5),
-    'R09': ('Two birds of a feather', frames(sl.sc_two_birds2), 1),
+    'R09': ('Two birds of a feather', frames(sl.sc_two_birds3), 1),
     'R10': ('The road before us', frames(sl.sc_road), 0.5),
-    'R11': ('Sleigh rides off, MERRY CHRISTMAS', [sl.finale2(i) for i in range(len(sl.FINALE2_SECS))], sl.FINALE2_SECS),
+    'R11': ('Sleigh rides off, MERRY CHRISTMAS', [sl.finale3(i) for i in range(len(sl.FINALE2_SECS))], sl.FINALE2_SECS),
+    'R12': ('Icons + RING A LING', sl.ring_icons(frames(sc_icons_pop)), 0.5),
 }
 # A Holly Jolly Christmas (Burl Ives); bpf in beats of 0.418 s
 H = {
