@@ -12,6 +12,7 @@ T4 = {
     'G': [" XXX", "X   ", "X   ", "X XX", "X  X", "X  X", "X  X", " XXX"],
     'H': ["X  X", "X  X", "X  X", "XXXX", "X  X", "X  X", "X  X", "X  X"],
     'I': ["XXX", " X ", " X ", " X ", " X ", " X ", " X ", "XXX"],
+    'J': ["  XX", "   X", "   X", "   X", "   X", "X  X", "X  X", " XX "],
     'K': ["X  X", "X  X", "X X ", "XX  ", "XX  ", "X X ", "X  X", "X  X"],
     'L': ["X   ", "X   ", "X   ", "X   ", "X   ", "X   ", "X   ", "XXXX"],
     'M': ["X   X", "XX XX", "X X X", "X   X", "X   X", "X   X", "X   X", "X   X"],
