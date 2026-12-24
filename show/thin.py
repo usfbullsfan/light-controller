@@ -6,6 +6,7 @@ from lib import put, W, RED, GREEN
 T4 = {
     'A': [" XX ", "X  X", "X  X", "X  X", "XXXX", "X  X", "X  X", "X  X"],
     'C': [" XXX", "X   ", "X   ", "X   ", "X   ", "X   ", "X   ", " XXX"],
+    'B': ["XXX ", "X  X", "X  X", "XXX ", "X  X", "X  X", "X  X", "XXX "],
     'D': ["XXX ", "X  X", "X  X", "X  X", "X  X", "X  X", "X  X", "XXX "],
     'E': ["XXXX", "X   ", "X   ", "XXX ", "X   ", "X   ", "X   ", "XXXX"],
     'F': ["XXXX", "X   ", "X   ", "XXX ", "X   ", "X   ", "X   ", "X   "],

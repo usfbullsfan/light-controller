@@ -226,7 +226,13 @@ H = {
     'H02': ('Walk down the street', frames(hj.sc_street), 1),
     'H03': ('Kiss her once', frames(hj.sc_kiss), 1),
     'H04': ('In case you didn\'t hear', frames(hj.sc_megaphone), 1),
-    'H05': ('Wreath finale', [hj.finale(i) for i in range(len(hj.FINALE_SECS))], hj.FINALE_SECS),
+    'H05': ('Wreath finale', [hj.finale3(i) for i in range(len(hj.FINALE3_SECS))], hj.FINALE3_SECS),
+    'H06': ('Friends waving (big)', frames(hj.sc_wavers), 0.5),
+    'H07': ('Big mistletoe', frames(hj.sc_big_mistletoe2), 1),
+    'H08': ('KISSHERONCEFORME', hj.KISS2[0], hj.KISS2[1]),
+    'H09': ('INCASEYOUDIDNTHEAR', hj.HEAR2[0], hj.HEAR2[1]),
+    'H10': ('Rocking tree, OH BY GOLLY', hj.GOLLY_A[0], hj.GOLLY_A[1]),
+    'H11': ('Rocking tree, OH BY GOLLY (2)', hj.GOLLY_B[0], hj.GOLLY_B[1]),
 }
 ALL = {**N, **X, **P, **K, **I, **L, **B, **M, **G, **R, **H}
 
